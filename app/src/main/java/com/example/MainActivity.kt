@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -89,7 +90,11 @@ fun updateAllActiveWidgetsState(
     theme: String,
     sleepEnabled: Boolean,
     sleepStart: Int,
-    sleepEnd: Int
+    sleepEnd: Int,
+    level: Int,
+    xp: Int,
+    hunger: Int,
+    accessory: String
 ) {
     CoroutineScope(Dispatchers.IO).launch {
         try {
@@ -102,6 +107,10 @@ fun updateAllActiveWidgetsState(
                     prefs[WidgetStateKeys.SLEEP_MODE_CUSTOM_ENABLED] = sleepEnabled
                     prefs[WidgetStateKeys.SLEEP_START_HOUR] = sleepStart
                     prefs[WidgetStateKeys.SLEEP_END_HOUR] = sleepEnd
+                    prefs[WidgetStateKeys.PET_LEVEL] = level
+                    prefs[WidgetStateKeys.PET_XP] = xp
+                    prefs[WidgetStateKeys.PET_HUNGER] = hunger
+                    prefs[WidgetStateKeys.PET_ACCESSORY] = accessory
                 }
             }
             PetCompanionWidget().updateAll(context)
@@ -137,12 +146,43 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
             theme = widgetTheme,
             sleepEnabled = sleepModeEnabled,
             sleepStart = sleepStartHour,
-            sleepEnd = sleepEndHour
+            sleepEnd = sleepEndHour,
+            level = petLevel,
+            xp = petXP,
+            hunger = petHunger,
+            accessory = activePetAccessory
         )
     }
 
-    // Trigger sync once initially
-    LaunchedEffect(petType, widgetTheme, sleepModeEnabled, sleepStartHour, sleepEndHour) {
+    // Load state from Glance widget preferences on startup
+    LaunchedEffect(Unit) {
+        try {
+            val manager = GlanceAppWidgetManager(context)
+            val glanceIds = manager.getGlanceIds(PetCompanionWidget::class.java)
+            val firstId = glanceIds.firstOrNull()
+            if (firstId != null) {
+                val prefs = androidx.glance.appwidget.state.getAppWidgetState(
+                    context, 
+                    androidx.glance.state.PreferencesGlanceStateDefinition, 
+                    firstId
+                )
+                prefs[WidgetStateKeys.PET_TYPE]?.let { petType = it }
+                prefs[WidgetStateKeys.WIDGET_THEME]?.let { widgetTheme = it }
+                prefs[WidgetStateKeys.SLEEP_MODE_CUSTOM_ENABLED]?.let { sleepModeEnabled = it }
+                prefs[WidgetStateKeys.SLEEP_START_HOUR]?.let { sleepStartHour = it }
+                prefs[WidgetStateKeys.SLEEP_END_HOUR]?.let { sleepEndHour = it }
+                prefs[WidgetStateKeys.PET_LEVEL]?.let { petLevel = it }
+                prefs[WidgetStateKeys.PET_XP]?.let { petXP = it }
+                prefs[WidgetStateKeys.PET_HUNGER]?.let { petHunger = it }
+                prefs[WidgetStateKeys.PET_ACCESSORY]?.let { activePetAccessory = it }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    // Trigger sync once initially and during settings changes
+    LaunchedEffect(petType, widgetTheme, sleepModeEnabled, sleepStartHour, sleepEndHour, petLevel, petXP, petHunger, activePetAccessory) {
         syncState()
     }
 
@@ -166,11 +206,19 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
                         accessory = activePetAccessory,
                         onFeed = { 
                             if (petHunger > 5) petHunger -= 8 else petHunger = 0
-                            if (petXP < 300) petXP += 10
+                            petXP += 10
+                            while (petXP >= petLevel * 100) {
+                                petXP -= petLevel * 100
+                                petLevel += 1
+                            }
                             syncState()
                         },
                         onPlay = {
-                            if (petXP < 300) petXP += 5
+                            petXP += 5
+                            while (petXP >= petLevel * 100) {
+                                petXP -= petLevel * 100
+                                petLevel += 1
+                            }
                             syncState()
                         },
                         onNavigateToStudio = { currentTab = "Studio" }
@@ -324,6 +372,34 @@ fun MainBentoGrid(
     }
 }
 
+data class FlyingParticle(
+    val id: Long,
+    val text: String,
+    val xOffset: Float,
+    val startY: Float
+)
+
+@Composable
+fun FlyingParticleView(particle: FlyingParticle) {
+    val animY = remember { Animatable(0f) }
+    val animAlpha = remember { Animatable(1f) }
+    
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.joinAll(
+            launch { animY.animateTo(-120f, tween(1100, easing = EaseOutQuad)) },
+            launch { animAlpha.animateTo(0f, tween(1100, easing = EaseOutQuad)) }
+        )
+    }
+    
+    Text(
+        text = particle.text,
+        fontSize = 24.sp,
+        modifier = Modifier
+            .offset(x = particle.xOffset.dp, y = animY.value.dp)
+            .alpha(animAlpha.value)
+    )
+}
+
 @Composable
 fun PetHeroCard(
     petType: String,
@@ -356,6 +432,92 @@ fun PetHeroCard(
         "BYTE" -> "EFFICIENT CYBORG"
         else -> "DREAMY STATE"
     }
+
+    // Reaction Animators
+    var reactionCount by remember { mutableStateOf(0) }
+    var reactionType by remember { mutableStateOf("none") }
+    
+    val rxOffset = remember { Animatable(0f) }
+    val rxRotation = remember { Animatable(0f) }
+    val rxScale = remember { Animatable(1f) }
+    
+    var particles by remember { mutableStateOf(emptyList<FlyingParticle>()) }
+    val random = remember { java.util.Random() }
+
+    LaunchedEffect(reactionCount) {
+        if (reactionCount > 0) {
+            val textSymbols = if (reactionType == "feed") {
+                listOf("🍕", "🍩", "✨", "😋", "🧁", "🍪", "🥞")
+            } else {
+                listOf("💖", "❤️", "💘", "🐾", "✨", "🥰", "😸")
+            }
+            val newParticles = List(5) { i ->
+                FlyingParticle(
+                    id = System.nanoTime() + i,
+                    text = textSymbols[random.nextInt(textSymbols.size)],
+                    xOffset = -60f + random.nextFloat() * 120f,
+                    startY = 0f
+                )
+            }
+            particles = particles + newParticles
+            
+            // Physical reaction bounce/shake behavior
+            if (reactionType == "feed") {
+                rxScale.animateTo(0.8f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+                kotlinx.coroutines.joinAll(
+                    launch { rxOffset.animateTo(-30f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium)) },
+                    launch { rxScale.animateTo(1.25f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+                )
+                kotlinx.coroutines.joinAll(
+                    launch { rxOffset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) },
+                    launch { rxScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioHighBouncy)) }
+                )
+            } else if (reactionType == "play") {
+                rxRotation.animateTo(20f, tween(100, easing = LinearEasing))
+                rxRotation.animateTo(-20f, tween(100, easing = LinearEasing))
+                rxRotation.animateTo(15f, tween(80, easing = LinearEasing))
+                rxRotation.animateTo(-15f, tween(80, easing = LinearEasing))
+                rxRotation.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+            }
+            
+            kotlinx.coroutines.delay(1200)
+            particles = particles.filter { it !in newParticles }
+        }
+    }
+
+    // 1. Idle Bobbing Loop (vertical float)
+    val infiniteTransition = rememberInfiniteTransition(label = "pet_idle_anim")
+    val bobTranslate by infiniteTransition.animateFloat(
+        initialValue = -7f,
+        targetValue = 7f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bob"
+    )
+
+    // 2. Idle Side-to-Side tilting (gentle tilt)
+    val tiltRotation by infiniteTransition.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2400, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tilt"
+    )
+
+    // 3. Idle breathing pulsing (scale)
+    val breathScale by infiniteTransition.animateFloat(
+        initialValue = 0.97f,
+        targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1700, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "breath"
+    )
 
     Box(
         modifier = modifier
@@ -396,14 +558,22 @@ fun PetHeroCard(
                         .size(110.dp)
                         .clip(CircleShape)
                         .background(brush = Brush.verticalGradient(listOf(GhostBlobTop, GhostBlobBottom)))
+                        .scale(breathScale)
                 )
                 
-                // Pet Emoji
-                Text(
-                    text = petEmoji,
-                    fontSize = 52.sp,
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                // Pet Emoji rendering with idle bob and tilt, blended with the physical reaction scale/offset/rotation
+                Box(
+                    modifier = Modifier
+                        .offset(y = (bobTranslate + rxOffset.value).dp)
+                        .scale(breathScale * rxScale.value)
+                        .rotate(tiltRotation + rxRotation.value),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = petEmoji,
+                        fontSize = 54.sp
+                    )
+                }
 
                 if (accessory != "None") {
                     Box(
@@ -423,9 +593,8 @@ fun PetHeroCard(
                     }
                 }
                 
-                // Floating indicators
-                val infiniteTransition = rememberInfiniteTransition(label = "yOffset")
-                val yOffset by infiniteTransition.animateFloat(
+                // Floating indicators/sparkles
+                val starOffset by infiniteTransition.animateFloat(
                     initialValue = 0f,
                     targetValue = -8f,
                     animationSpec = infiniteRepeatable(
@@ -437,10 +606,17 @@ fun PetHeroCard(
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 10.dp, y = yOffset.dp),
+                        .offset(x = 10.dp, y = starOffset.dp),
                     horizontalAlignment = Alignment.End
                 ) {
                     Text("✨", fontSize = 14.sp)
+                }
+
+                // Render active interactive flying particles over the pet box!
+                particles.forEach { particle ->
+                    key(particle.id) {
+                        FlyingParticleView(particle)
+                    }
                 }
             }
             
@@ -457,7 +633,11 @@ fun PetHeroCard(
                         .clip(RoundedCornerShape(12.dp))
                         .background(PurpleMain.copy(alpha = 0.25f))
                         .border(1.dp, PurpleMain.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        .clickable { onFeed() }
+                        .clickable { 
+                            reactionType = "feed"
+                            reactionCount++
+                            onFeed()
+                        }
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text("🍕 FEED (+10)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PurpleLight)
@@ -468,7 +648,11 @@ fun PetHeroCard(
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF00B4D8).copy(alpha = 0.2f))
                         .border(1.dp, Color(0xFF00B4D8).copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        .clickable { onPlay() }
+                        .clickable { 
+                            reactionType = "play"
+                            reactionCount++
+                            onPlay()
+                        }
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text("🎾 PET (+5)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF))

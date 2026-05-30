@@ -18,4 +18,10 @@ object WidgetStateKeys {
     val SLEEP_MODE_CUSTOM_ENABLED = booleanPreferencesKey("sleep_mode_custom_enabled")
     val SLEEP_START_HOUR = intPreferencesKey("sleep_start_hour")
     val SLEEP_END_HOUR = intPreferencesKey("sleep_end_hour")
+    val PET_LEVEL = intPreferencesKey("pet_level")
+    val PET_XP = intPreferencesKey("pet_xp")
+    val PET_HUNGER = intPreferencesKey("pet_hunger")
+    val PET_ACCESSORY = stringPreferencesKey("pet_accessory")
+    val LAST_ACTION_TYPE = stringPreferencesKey("last_action_type")
+    val LAST_ACTION_TIME = longPreferencesKey("last_action_time")
 }

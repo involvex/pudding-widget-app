@@ -77,38 +77,57 @@ class PetCompanionWidget : GlanceAppWidget() {
                 else -> Color(0xFF00B4D8) // Ocean blue
             }
 
-            val petEmoji = when (petState) {
-                PetState.IDLE -> "😌"
-                PetState.HAPPY -> "🎉"
-                PetState.HUNGRY -> "🍕"
-                PetState.SLEEPING -> "💤"
-                PetState.BORED -> "😑"
-                PetState.SICK -> "😷"
-                PetState.WORRIED -> "😰"
+            val lastActionType = prefs[WidgetStateKeys.LAST_ACTION_TYPE] ?: ""
+            val lastActionTime = prefs[WidgetStateKeys.LAST_ACTION_TIME] ?: 0L
+            val isRecentlyInteracted = (System.currentTimeMillis() - lastActionTime) < 15000L
+            val currentLevel = prefs[WidgetStateKeys.PET_LEVEL] ?: 3
+
+            val petEmoji = if (isRecentlyInteracted) {
+                if (lastActionType == "feed") "😋" else "💖"
+            } else {
+                when (petState) {
+                    PetState.IDLE -> "😌"
+                    PetState.HAPPY -> "🎉"
+                    PetState.HUNGRY -> "🍕"
+                    PetState.SLEEPING -> "💤"
+                    PetState.BORED -> "😑"
+                    PetState.SICK -> "😷"
+                    PetState.WORRIED -> "😰"
+                }
             }
 
-            val spriteEmoji = when (petTypeStr) {
-                "PUDDING" -> when (petState) {
-                    PetState.SLEEPING -> "🪨"
-                    PetState.SICK -> "🤢"
+            val spriteEmoji = if (isRecentlyInteracted) {
+                when (petTypeStr) {
+                    "PUDDING" -> if (lastActionType == "feed") "👻🥞😋" else "✨👻💖"
+                    "COCO" -> if (lastActionType == "feed") "🐶🍖🐾" else "🐾🐶💖"
+                    "MIMI" -> if (lastActionType == "feed") "🐱🐟😸" else "😻🐾✨"
+                    "BYTE" -> if (lastActionType == "feed") "🤖🔌⚡" else "✨🤖💖"
                     else -> "👻"
                 }
-                "COCO" -> when (petState) {
-                    PetState.SLEEPING -> "💤"
-                    PetState.SICK -> "🤕"
-                    else -> "🐶"
+            } else {
+                when (petTypeStr) {
+                    "PUDDING" -> when (petState) {
+                        PetState.SLEEPING -> "🪨"
+                        PetState.SICK -> "🤢"
+                        else -> "👻"
+                    }
+                    "COCO" -> when (petState) {
+                        PetState.SLEEPING -> "💤"
+                        PetState.SICK -> "🤕"
+                        else -> "🐶"
+                    }
+                    "MIMI" -> when (petState) {
+                        PetState.SLEEPING -> "🐾"
+                        PetState.SICK -> "😿"
+                        else -> "🐱"
+                    }
+                    "BYTE" -> when (petState) {
+                        PetState.SLEEPING -> "🔌"
+                        PetState.SICK -> "⚠️"
+                        else -> "🤖"
+                    }
+                    else -> "👻"
                 }
-                "MIMI" -> when (petState) {
-                    PetState.SLEEPING -> "🐾"
-                    PetState.SICK -> "😿"
-                    else -> "🐱"
-                }
-                "BYTE" -> when (petState) {
-                    PetState.SLEEPING -> "🔌"
-                    PetState.SICK -> "⚠️"
-                    else -> "🤖"
-                }
-                else -> "👻"
             }
 
             Column(
@@ -180,7 +199,7 @@ class PetCompanionWidget : GlanceAppWidget() {
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
-                            text = "$petEmoji Lvl 3",
+                            text = "$petEmoji Lvl $currentLevel",
                             style = TextStyle(
                                 color = ColorProvider(textColor.copy(alpha = 0.7f)),
                                 fontSize = 11.sp,
@@ -202,9 +221,13 @@ class PetCompanionWidget : GlanceAppWidget() {
                     Spacer(modifier = GlanceModifier.height(2.dp))
 
                     Text(
-                        text = petTypeStr,
+                        text = if (isRecentlyInteracted) {
+                            if (lastActionType == "feed") "Yum! Fed (+10 XP)" else "Loved! Pet (+5 XP)"
+                        } else {
+                            petTypeStr
+                        },
                         style = TextStyle(
-                            color = ColorProvider(textColor),
+                            color = ColorProvider(if (isRecentlyInteracted) primaryAccent else textColor),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )

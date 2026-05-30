@@ -31,14 +31,35 @@ class PetActionCallback : ActionCallback {
             }
             
             val newState = PetStateMachine.nextState(currentState, trigger, 0)
-            
             val currentTime = System.currentTimeMillis()
+            
             prefs[WidgetStateKeys.PET_STATE] = newState.name
             prefs[WidgetStateKeys.LAST_INTERACTION_AT] = currentTime
+            prefs[WidgetStateKeys.LAST_ACTION_TYPE] = actionType
+            prefs[WidgetStateKeys.LAST_ACTION_TIME] = currentTime
+            
+            // Increment/Decrement live stats so the widget is fully active and persistent!
+            var level = prefs[WidgetStateKeys.PET_LEVEL] ?: 3
+            var xp = prefs[WidgetStateKeys.PET_XP] ?: 210
+            var hunger = prefs[WidgetStateKeys.PET_HUNGER] ?: 32
             
             if (actionType == "feed") {
                 prefs[WidgetStateKeys.LAST_FED_AT] = currentTime
+                hunger = (hunger - 8).coerceAtLeast(0)
+                xp += 10
+            } else if (actionType == "pet") {
+                xp += 5
             }
+            
+            // Level up checks!
+            while (xp >= level * 100) {
+                xp -= level * 100
+                level += 1
+            }
+            
+            prefs[WidgetStateKeys.PET_LEVEL] = level
+            prefs[WidgetStateKeys.PET_XP] = xp
+            prefs[WidgetStateKeys.PET_HUNGER] = hunger
         }
         
         PetCompanionWidget().update(context, glanceId)
