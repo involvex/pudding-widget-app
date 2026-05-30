@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -826,6 +827,19 @@ fun WidgetStudioCard(onNavigate: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+data class WidgetSetupPreset(
+    val name: String,
+    val description: String,
+    val emoji: String,
+    val pet: String,
+    val theme: String,
+    val sleepEnabled: Boolean,
+    val sleepStart: Int,
+    val sleepEnd: Int,
+    val accentColor: Color,
+    val petEmoji: String
+)
+
 // Interactive Configurator with Live Widget Preview, customizable starts/ends, and companion picking
 @Composable
 fun WidgetStudioConfigurator(
@@ -970,6 +984,187 @@ fun WidgetStudioConfigurator(
                             .padding(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text("Play", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+        }
+
+        // Quick Setup Presets Section
+        Text(
+            "QUICK SETUP PRESETS",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Slate500,
+            letterSpacing = 1.2.sp
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val presets = listOf(
+                WidgetSetupPreset(
+                    name = "Midnight Scholar",
+                    description = "Built for nocturnal developers & night owls.",
+                    emoji = "🪐",
+                    pet = "BYTE",
+                    theme = "AMOLED",
+                    sleepEnabled = true,
+                    sleepStart = 2,
+                    sleepEnd = 9,
+                    accentColor = Color(0xFFA855F7),
+                    petEmoji = "🤖"
+                ),
+                WidgetSetupPreset(
+                    name = "Early Dawn Patrol",
+                    description = "Rise early and tackle sunrise routines.",
+                    emoji = "🌅",
+                    pet = "COCO",
+                    theme = "LIGHT",
+                    sleepEnabled = true,
+                    sleepStart = 21,
+                    sleepEnd = 5,
+                    accentColor = Color(0xFF4F46E5),
+                    petEmoji = "🐶"
+                ),
+                WidgetSetupPreset(
+                    name = "Cozy Deep Space",
+                    description = "Dreamy frosted aesthetics & calm ghost.",
+                    emoji = "🔮",
+                    pet = "PUDDING",
+                    theme = "FROSTED",
+                    sleepEnabled = true,
+                    sleepStart = 23,
+                    sleepEnd = 7,
+                    accentColor = Color(0xFFD8B4FE),
+                    petEmoji = "👻"
+                ),
+                WidgetSetupPreset(
+                    name = "Standard Cozy Cat",
+                    description = "Balanced daylight kitty schedule.",
+                    emoji = "🐾",
+                    pet = "MIMI",
+                    theme = "DARK",
+                    sleepEnabled = true,
+                    sleepStart = 23,
+                    sleepEnd = 6,
+                    accentColor = Color(0xFF00E5FF),
+                    petEmoji = "🐱"
+                )
+            )
+
+            presets.forEach { preset ->
+                val isActive = petType == preset.pet &&
+                        theme == preset.theme &&
+                        sleepEnabled == preset.sleepEnabled &&
+                        sleepStart == preset.sleepStart &&
+                        sleepEnd == preset.sleepEnd
+
+                Column(
+                    modifier = Modifier
+                        .width(220.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (isActive) preset.accentColor.copy(alpha = 0.12f) else CardDark)
+                        .border(
+                            width = if (isActive) 1.5.dp else 1.dp,
+                            color = if (isActive) preset.accentColor else Color.White.copy(alpha = 0.05f),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                        .clickable {
+                            onPetChange(preset.pet)
+                            onThemeChange(preset.theme)
+                            onSleepToggle(preset.sleepEnabled)
+                            onSleepStartChange(preset.sleepStart)
+                            onSleepEndChange(preset.sleepEnd)
+                        }
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(preset.emoji, fontSize = 16.sp)
+                            Text(
+                                text = preset.name,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isActive) preset.accentColor else Color.White
+                            )
+                        }
+                        if (isActive) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(preset.accentColor.copy(alpha = 0.2f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "ACTIVE",
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = preset.accentColor
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = preset.description,
+                        fontSize = 11.sp,
+                        color = Slate400,
+                        lineHeight = 14.sp,
+                        minLines = 2,
+                        maxLines = 2
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Small chips describing setup attributes
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        // Companion pet chip
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.White.copy(alpha = 0.04f))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                        ) {
+                            Text("${preset.petEmoji} ${preset.pet.lowercase().replaceFirstChar { it.titlecase() }}", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = Slate300)
+                        }
+
+                        // Theme chip
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.White.copy(alpha = 0.04f))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                        ) {
+                            Text(preset.theme, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = Slate300)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Time Window chip
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(preset.accentColor.copy(alpha = 0.08f))
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        val startStr = if (preset.sleepStart == 0) "Midnight" else if (preset.sleepStart > 12) "${preset.sleepStart - 12} PM" else "${preset.sleepStart}:00"
+                        val endStr = if (preset.sleepEnd == 0) "Midnight" else if (preset.sleepEnd > 12) "${preset.sleepEnd - 12} PM" else "${preset.sleepEnd}:00"
+                        Text("💤 Sleep: $startStr - $endStr", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = preset.accentColor)
                     }
                 }
             }
