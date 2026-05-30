@@ -56,13 +56,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        val decayWorkRequest = PeriodicWorkRequestBuilder<PetDecayWorker>(1, TimeUnit.HOURS).build()
-            
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "PetDecayWork",
-            ExistingPeriodicWorkPolicy.KEEP,
-            decayWorkRequest
-        )
+        try {
+            val decayWorkRequest = PeriodicWorkRequestBuilder<PetDecayWorker>(1, TimeUnit.HOURS).build()
+                
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "PetDecayWork",
+                ExistingPeriodicWorkPolicy.KEEP,
+                decayWorkRequest
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
         
         enableEdgeToEdge()
         setContent {

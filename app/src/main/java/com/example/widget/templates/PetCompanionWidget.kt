@@ -36,7 +36,7 @@ class PetCompanionWidget : GlanceAppWidget() {
             val prefs = currentState<Preferences>()
             val petTypeStr = prefs[WidgetStateKeys.PET_TYPE] ?: "PUDDING"
             val stateStr = prefs[WidgetStateKeys.PET_STATE] ?: PetState.IDLE.name
-            val petState = PetState.valueOf(stateStr)
+            val petState = try { PetState.valueOf(stateStr) } catch (e: Exception) { PetState.IDLE }
             val themeStr = prefs[WidgetStateKeys.WIDGET_THEME] ?: "DARK"
 
             // Sleep Mode Settings

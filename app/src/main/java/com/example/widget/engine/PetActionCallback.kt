@@ -22,7 +22,7 @@ class PetActionCallback : ActionCallback {
         
         updateAppWidgetState(context, glanceId) { prefs ->
             val currentStateStr = prefs[WidgetStateKeys.PET_STATE] ?: PetState.IDLE.name
-            val currentState = PetState.valueOf(currentStateStr)
+            val currentState = try { PetState.valueOf(currentStateStr) } catch (e: Exception) { PetState.IDLE }
             
             val trigger = when (actionType) {
                 "feed" -> PetTrigger.FEED

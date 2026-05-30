@@ -25,7 +25,7 @@ class PetDecayWorker(
         for (glanceId in glanceIds) {
             updateAppWidgetState(context, glanceId) { prefs ->
                 val currentStateStr = prefs[WidgetStateKeys.PET_STATE] ?: PetState.IDLE.name
-                val currentState = PetState.valueOf(currentStateStr)
+                val currentState = try { PetState.valueOf(currentStateStr) } catch (e: Exception) { PetState.IDLE }
                 
                 val lastInteractionAt = prefs[WidgetStateKeys.LAST_INTERACTION_AT] ?: System.currentTimeMillis()
                 val hoursIdle = TimeUnit.MILLISECONDS.toHours(System.currentTimeMillis() - lastInteractionAt).toInt()
