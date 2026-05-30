@@ -3,6 +3,8 @@ package com.example.widget.engine
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 
 object WidgetStateKeys {
     val WIDGET_PET_ID = stringPreferencesKey("pet_id")
@@ -12,4 +14,8 @@ object WidgetStateKeys {
     val PET_STATE = stringPreferencesKey("pet_state")
     val LAST_FED_AT = longPreferencesKey("last_fed_at")
     val LAST_INTERACTION_AT = longPreferencesKey("last_interaction_at")
+    val PET_TYPE = stringPreferencesKey("pet_type")
+    val SLEEP_MODE_CUSTOM_ENABLED = booleanPreferencesKey("sleep_mode_custom_enabled")
+    val SLEEP_START_HOUR = intPreferencesKey("sleep_start_hour")
+    val SLEEP_END_HOUR = intPreferencesKey("sleep_end_hour")
 }

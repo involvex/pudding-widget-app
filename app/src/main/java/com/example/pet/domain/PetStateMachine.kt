@@ -2,6 +2,14 @@ package com.example.pet.domain
 
 object PetStateMachine {
 
+    fun isHourInSleepRange(hour: Int, startHour: Int, endHour: Int): Boolean {
+        return if (startHour <= endHour) {
+            hour in startHour until endHour
+        } else {
+            hour >= startHour || hour < endHour
+        }
+    }
+
     fun nextState(current: PetState, trigger: PetTrigger? = null, hoursIdle: Int = 0): PetState {
         // Sleep cycle holds strong
         if (current == PetState.SLEEPING && trigger != PetTrigger.WAKE_UP) {
