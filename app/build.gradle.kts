@@ -7,21 +7,21 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
-  lint {
-        baseline = file("lint-baseline.xml")
-    }
+   namespace = "com.involvex"
+   compileSdk { version = release(36) { minorApiLevel = 1 } }
+   lint {
+         baseline = file("lint-baseline.xml")
+     }
 
-  defaultConfig {
-    applicationId = "com.aistudio.pudding.xkwpza"
-    minSdk = 24
-    targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+   defaultConfig {
+     applicationId = "com.involvex.pudding_widget"
+     minSdk = 24
+     targetSdk = 36
+     versionCode = 1
+     versionName = "1.0"
 
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-  }
+     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+   }
 
   signingConfigs {
     create("release") {

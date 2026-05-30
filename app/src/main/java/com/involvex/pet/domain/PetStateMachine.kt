@@ -1,4 +1,4 @@
-package com.example.pet.domain
+package com.involvex.pet.domain
 
 object PetStateMachine {
 

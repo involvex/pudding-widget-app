@@ -1,4 +1,4 @@
-package com.example
+package com.involvex
 
 import android.content.Context
 import android.os.Bundle
@@ -45,10 +45,10 @@ import androidx.glance.appwidget.updateAll
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.example.data.sync.PetDecayWorker
-import com.example.ui.theme.*
-import com.example.widget.engine.WidgetStateKeys
-import com.example.widget.templates.PetCompanionWidget
+import com.involvex.data.sync.PetDecayWorker
+import com.involvex.ui.theme.*
+import com.involvex.widget.engine.WidgetStateKeys
+import com.involvex.widget.templates.PetCompanionWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

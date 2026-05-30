@@ -1,4 +1,4 @@
-package com.example.pet.domain
+package com.involvex.pet.domain
 
 enum class PetState {
     IDLE, HUNGRY, SLEEPING, HAPPY, BORED, SICK, WORRIED

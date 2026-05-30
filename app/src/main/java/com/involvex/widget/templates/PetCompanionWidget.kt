@@ -1,4 +1,4 @@
-package com.example.widget.templates
+package com.involvex.widget.templates
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
@@ -22,11 +22,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.example.pet.domain.PetState
-import com.example.pet.domain.PetStateMachine
-import com.example.widget.engine.ActionKeys
-import com.example.widget.engine.PetActionCallback
-import com.example.widget.engine.WidgetStateKeys
+import com.involvex.pet.domain.PetState
+import com.involvex.pet.domain.PetStateMachine
+import com.involvex.widget.engine.ActionKeys
+import com.involvex.widget.engine.PetActionCallback
+import com.involvex.widget.engine.WidgetStateKeys
 import java.text.SimpleDateFormat
 import java.util.*
 

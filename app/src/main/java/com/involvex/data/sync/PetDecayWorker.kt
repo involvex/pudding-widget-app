@@ -1,4 +1,4 @@
-package com.example.data.sync
+package com.involvex.data.sync
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
@@ -7,10 +7,10 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.pet.domain.PetState
-import com.example.pet.domain.PetStateMachine
-import com.example.widget.engine.WidgetStateKeys
-import com.example.widget.templates.PetCompanionWidget
+import com.involvex.pet.domain.PetState
+import com.involvex.pet.domain.PetStateMachine
+import com.involvex.widget.engine.WidgetStateKeys
+import com.involvex.widget.templates.PetCompanionWidget
 import java.util.concurrent.TimeUnit
 
 class PetDecayWorker(

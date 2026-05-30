@@ -1,15 +1,16 @@
-package com.example.widget.engine
+package com.involvex.widget.engine
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
-import com.example.pet.domain.PetState
-import com.example.pet.domain.PetStateMachine
-import com.example.pet.domain.PetTrigger
-import com.example.widget.templates.PetCompanionWidget
+import com.involvex.pet.domain.PetState
+import com.involvex.pet.domain.PetStateMachine
+import com.involvex.pet.domain.PetTrigger
+import com.involvex.widget.templates.PetCompanionWidget
 import androidx.glance.appwidget.action.actionRunCallback
 
 class PetActionCallback : ActionCallback {

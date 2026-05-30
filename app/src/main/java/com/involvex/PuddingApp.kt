@@ -1,4 +1,4 @@
-package com.example
+package com.involvex
 
 import android.app.Application
 
