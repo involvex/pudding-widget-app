@@ -1,6 +1,7 @@
 package com.involvex.widget.templates
 
 import android.content.Context
+import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,51 +83,107 @@ class PetCompanionWidget : GlanceAppWidget() {
             val isRecentlyInteracted = (System.currentTimeMillis() - lastActionTime) < 15000L
             val currentLevel = prefs[WidgetStateKeys.PET_LEVEL] ?: 3
 
+            // Animation states for interaction feedback
+            val feedAnimationActive = prefs[WidgetStateKeys.FEED_ANIMATION_ACTIVE] ?: false
+            val feedAnimationStartTime = prefs[WidgetStateKeys.FEED_ANIMATION_START_TIME] ?: 0L
+            val petAnimationActive = prefs[WidgetStateKeys.PET_ANIMATION_ACTIVE] ?: false
+            val petAnimationStartTime = prefs[WidgetStateKeys.PET_ANIMATION_START_TIME] ?: 0L
+            val currentTime = System.currentTimeMillis()
+            
+            // Calculate animation progress (0.0 to 1.0)
+            val feedAnimationProgress = if (feedAnimationActive && (currentTime - feedAnimationStartTime) < 500) {
+                (currentTime - feedAnimationStartTime) / 500f
+            } else {
+                0f
+            }
+            
+            val petAnimationProgress = if (petAnimationActive && (currentTime - petAnimationStartTime) < 500) {
+                (currentTime - petAnimationStartTime) / 500f
+            } else {
+                0f
+            }
+            
+            // Animation scale factors based on progress
+            val feedAnimationScale = 1f + (feedAnimationProgress * 0.3f) // Scale up to 1.3x
+            val petAnimationScale = 1f + (petAnimationProgress * 0.2f) // Scale up to 1.2x
+            val feedAnimationOffsetY = -feedAnimationProgress * 10f // Move up
+            val petAnimationOffsetX = (petAnimationProgress - 0.5f) * 8f // Side to side
+
+            // Animation state for idle loop animations
+            val infiniteTransition = rememberInfiniteTransition(label = "pet_idle_anim")
+            val bobTranslate by infiniteTransition.animateFloat(
+                initialValue = -3f,
+                targetValue = 3f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2000, easing = EaseInOutSine),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "bob"
+            )
+            val tiltRotation by infiniteTransition.animateFloat(
+                initialValue = -2f,
+                targetValue = 2f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2400, easing = EaseInOutSine),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "tilt"
+            )
+            val breathScale by infiniteTransition.animateFloat(
+                initialValue = 0.97f,
+                targetValue = 1.03f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1700, easing = EaseInOutSine),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "breath"
+            )
+
             val petEmoji = if (isRecentlyInteracted) {
-                if (lastActionType == "feed") "😋" else "💖"
+                if (lastActionType == "feed") "??" else "??"
             } else {
                 when (petState) {
-                    PetState.IDLE -> "😌"
-                    PetState.HAPPY -> "🎉"
-                    PetState.HUNGRY -> "🍕"
-                    PetState.SLEEPING -> "💤"
-                    PetState.BORED -> "😑"
-                    PetState.SICK -> "😷"
-                    PetState.WORRIED -> "😰"
+                    PetState.IDLE -> "??"
+                    PetState.HAPPY -> "??"
+                    PetState.HUNGRY -> "??"
+                    PetState.SLEEPING -> "??"
+                    PetState.BORED -> "??"
+                    PetState.SICK -> "??"
+                    PetState.WORRIED -> "??"
                 }
             }
 
             val spriteEmoji = if (isRecentlyInteracted) {
                 when (petTypeStr) {
-                    "PUDDING" -> if (lastActionType == "feed") "👻🥞😋" else "✨👻💖"
-                    "COCO" -> if (lastActionType == "feed") "🐶🍖🐾" else "🐾🐶💖"
-                    "MIMI" -> if (lastActionType == "feed") "🐱🐟😸" else "😻🐾✨"
-                    "BYTE" -> if (lastActionType == "feed") "🤖🔌⚡" else "✨🤖💖"
-                    else -> "👻"
+                    "PUDDING" -> if (lastActionType == "feed") "??????" else "?????"
+                    "COCO" -> if (lastActionType == "feed") "??????" else "?????"
+                    "MIMI" -> if (lastActionType == "feed") "??????" else "?????"
+                    "BYTE" -> if (lastActionType == "feed") "?????" else "?????"
+                    else -> "??"
                 }
             } else {
                 when (petTypeStr) {
                     "PUDDING" -> when (petState) {
-                        PetState.SLEEPING -> "🪨"
-                        PetState.SICK -> "🤢"
-                        else -> "👻"
+                        PetState.SLEEPING -> "??"
+                        PetState.SICK -> "??"
+                        else -> "??"
                     }
                     "COCO" -> when (petState) {
-                        PetState.SLEEPING -> "💤"
-                        PetState.SICK -> "🤕"
-                        else -> "🐶"
+                        PetState.SLEEPING -> "??"
+                        PetState.SICK -> "??"
+                        else -> "??"
                     }
                     "MIMI" -> when (petState) {
-                        PetState.SLEEPING -> "🐾"
-                        PetState.SICK -> "😿"
-                        else -> "🐱"
+                        PetState.SLEEPING -> "??"
+                        PetState.SICK -> "??"
+                        else -> "??"
                     }
                     "BYTE" -> when (petState) {
-                        PetState.SLEEPING -> "🔌"
-                        PetState.SICK -> "⚠️"
-                        else -> "🤖"
+                        PetState.SLEEPING -> "??"
+                        PetState.SICK -> "??"
+                        else -> "??"
                     }
-                    else -> "👻"
+                    else -> "??"
                 }
             }
 
@@ -148,7 +205,7 @@ class PetCompanionWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.height(2.dp))
                     Text(
-                        text = "💤 QUIET SLEEP MODE",
+                        text = "?? QUIET SLEEP MODE",
                         style = TextStyle(
                             color = ColorProvider(textColor.copy(alpha = 0.5f)),
                             fontSize = 10.sp,
@@ -199,7 +256,7 @@ class PetCompanionWidget : GlanceAppWidget() {
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
-                            text = "$petEmoji Lvl $currentLevel",
+                            text = "petEmoji Lvl ",
                             style = TextStyle(
                                 color = ColorProvider(textColor.copy(alpha = 0.7f)),
                                 fontSize = 11.sp,
@@ -210,12 +267,83 @@ class PetCompanionWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.height(4.dp))
 
+                    // Apply idle loop animations and interaction feedback to the pet sprite
+                    val spriteModifier = GlanceModifier
+                        .align(Alignment.CenterHorizontally)
+                        .offset(
+                            x = (petAnimationOffsetX + 
+                                (if (isRecentlyInteracted && lastActionType == "pet") petAnimationOffsetX else 0f)).dp,
+                            y = (bobTranslate + 
+                                feedAnimationOffsetY + 
+                                (if (isRecentlyInteracted && lastActionType == "feed") feedAnimationOffsetY else 0f)).dp
+                        )
+                        .rotate(tiltRotation)
+                        .scale(breathScale * 
+                            feedAnimationScale * 
+                            petAnimationScale *
+                            (if (isRecentlyInteracted && lastActionType == "feed") feedAnimationScale else 1f) *
+                            (if (isRecentlyInteracted && lastActionType == "pet") petAnimationScale else 1f)
+                        )
+
                     Text(
                         text = spriteEmoji,
                         style = TextStyle(
                             fontSize = 44.sp,
                             textAlign = TextAlign.Center
+                        ),
+                        modifier = spriteModifier
+                    )
+
+                    Spacer(modifier = GlanceModifier.height(2.dp))
+
+                    Text(
+                        text = if (isRecentlyInteracted) {
+                            if (lastActionType == "feed") "Yum! Fed (+10 XP)" else "Loved! Pet (+5 XP)"
+                        } else {
+                            petTypeStr
+                        },
+                        style = TextStyle(
+                            color = ColorProvider(if (isRecentlyInteracted) primaryAccent else textColor),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
                         )
+                    )
+
+                    Spacer(modifier = GlanceModifier.height(8.dp))
+
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Button(
+                            text = "Feed",
+                            onClick = actionRunCallback<PetActionCallback>(actionParametersOf(ActionKeys.ACTION_TYPE_KEY to "feed")),
+                            colors = ButtonDefaults.buttonColors(
+                                backgroundColor = ColorProvider(primaryAccent),
+                                contentColor = ColorProvider(Color.White)
+                            )
+                        )
+                        Spacer(modifier = GlanceModifier.size(8.dp))
+                        Button(
+                            text = "Play",
+                            onClick = actionRunCallback<PetActionCallback>(actionParametersOf(ActionKeys.ACTION_TYPE_KEY to "pet")),
+                            colors = ButtonDefaults.buttonColors(
+                                backgroundColor = ColorProvider(secondaryAccent),
+                                contentColor = ColorProvider(Color.White)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+                        text = spriteEmoji,
+                        style = TextStyle(
+                            fontSize = 44.sp,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = spriteModifier
                     )
 
                     Spacer(modifier = GlanceModifier.height(2.dp))

@@ -24,4 +24,11 @@ object WidgetStateKeys {
     val PET_ACCESSORY = stringPreferencesKey("pet_accessory")
     val LAST_ACTION_TYPE = stringPreferencesKey("last_action_type")
     val LAST_ACTION_TIME = longPreferencesKey("last_action_time")
+    
+    // Animation timing keys
+    val LAST_ANIMATION_TIME = longPreferencesKey("last_animation_time")
+    val FEED_ANIMATION_ACTIVE = booleanPreferencesKey("feed_animation_active")
+    val FEED_ANIMATION_START_TIME = longPreferencesKey("feed_animation_start_time")
+    val PET_ANIMATION_ACTIVE = booleanPreferencesKey("pet_animation_active")
+    val PET_ANIMATION_START_TIME = longPreferencesKey("pet_animation_start_time")
 }

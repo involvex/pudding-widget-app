@@ -39,6 +39,9 @@ class PetActionCallback : ActionCallback {
             prefs[WidgetStateKeys.LAST_ACTION_TYPE] = actionType
             prefs[WidgetStateKeys.LAST_ACTION_TIME] = currentTime
             
+            // Animation timing for synchronized effects
+            prefs[WidgetStateKeys.LAST_ANIMATION_TIME] = currentTime
+            
             // Increment/Decrement live stats so the widget is fully active and persistent!
             var level = prefs[WidgetStateKeys.PET_LEVEL] ?: 3
             var xp = prefs[WidgetStateKeys.PET_XP] ?: 210
@@ -48,8 +51,14 @@ class PetActionCallback : ActionCallback {
                 prefs[WidgetStateKeys.LAST_FED_AT] = currentTime
                 hunger = (hunger - 8).coerceAtLeast(0)
                 xp += 10
+                // Trigger feed animation
+                prefs[WidgetStateKeys.FEED_ANIMATION_ACTIVE] = true
+                prefs[WidgetStateKeys.FEED_ANIMATION_START_TIME] = currentTime
             } else if (actionType == "pet") {
                 xp += 5
+                // Trigger pet animation
+                prefs[WidgetStateKeys.PET_ANIMATION_ACTIVE] = true
+                prefs[WidgetStateKeys.PET_ANIMATION_START_TIME] = currentTime
             }
             
             // Level up checks!
