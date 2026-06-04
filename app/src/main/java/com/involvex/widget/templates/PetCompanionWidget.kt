@@ -2,6 +2,7 @@ package com.involvex.widget.templates
 
 import android.content.Context
 import androidx.compose.animation.core.*
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -256,7 +257,7 @@ class PetCompanionWidget : GlanceAppWidget() {
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
-                            text = "petEmoji Lvl ",
+                            text = "$petEmoji Lvl $currentLevel",
                             style = TextStyle(
                                 color = ColorProvider(textColor.copy(alpha = 0.7f)),
                                 fontSize = 11.sp,
@@ -267,77 +268,10 @@ class PetCompanionWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.height(4.dp))
 
-                    // Apply idle loop animations and interaction feedback to the pet sprite
+                    // Glance 1.1.1 does not support offset/rotate/scale modifiers; sprite stays static.
                     val spriteModifier = GlanceModifier
-                        .align(Alignment.CenterHorizontally)
-                        .offset(
-                            x = (petAnimationOffsetX + 
-                                (if (isRecentlyInteracted && lastActionType == "pet") petAnimationOffsetX else 0f)).dp,
-                            y = (bobTranslate + 
-                                feedAnimationOffsetY + 
-                                (if (isRecentlyInteracted && lastActionType == "feed") feedAnimationOffsetY else 0f)).dp
-                        )
-                        .rotate(tiltRotation)
-                        .scale(breathScale * 
-                            feedAnimationScale * 
-                            petAnimationScale *
-                            (if (isRecentlyInteracted && lastActionType == "feed") feedAnimationScale else 1f) *
-                            (if (isRecentlyInteracted && lastActionType == "pet") petAnimationScale else 1f)
-                        )
 
                     Text(
-                        text = spriteEmoji,
-                        style = TextStyle(
-                            fontSize = 44.sp,
-                            textAlign = TextAlign.Center
-                        ),
-                        modifier = spriteModifier
-                    )
-
-                    Spacer(modifier = GlanceModifier.height(2.dp))
-
-                    Text(
-                        text = if (isRecentlyInteracted) {
-                            if (lastActionType == "feed") "Yum! Fed (+10 XP)" else "Loved! Pet (+5 XP)"
-                        } else {
-                            petTypeStr
-                        },
-                        style = TextStyle(
-                            color = ColorProvider(if (isRecentlyInteracted) primaryAccent else textColor),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Button(
-                            text = "Feed",
-                            onClick = actionRunCallback<PetActionCallback>(actionParametersOf(ActionKeys.ACTION_TYPE_KEY to "feed")),
-                            colors = ButtonDefaults.buttonColors(
-                                backgroundColor = ColorProvider(primaryAccent),
-                                contentColor = ColorProvider(Color.White)
-                            )
-                        )
-                        Spacer(modifier = GlanceModifier.size(8.dp))
-                        Button(
-                            text = "Play",
-                            onClick = actionRunCallback<PetActionCallback>(actionParametersOf(ActionKeys.ACTION_TYPE_KEY to "pet")),
-                            colors = ButtonDefaults.buttonColors(
-                                backgroundColor = ColorProvider(secondaryAccent),
-                                contentColor = ColorProvider(Color.White)
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
                         text = spriteEmoji,
                         style = TextStyle(
                             fontSize = 44.sp,
