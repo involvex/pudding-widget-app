@@ -31,4 +31,26 @@ object WidgetStateKeys {
     val FEED_ANIMATION_START_TIME = longPreferencesKey("feed_animation_start_time")
     val PET_ANIMATION_ACTIVE = booleanPreferencesKey("pet_animation_active")
     val PET_ANIMATION_START_TIME = longPreferencesKey("pet_animation_start_time")
+
+    // Per-action reaction start times (one-shot burst of frames)
+    val REACTION_START_TIME = longPreferencesKey("reaction_start_time")
+    val REACTION_KIND = stringPreferencesKey("reaction_kind")
+
+    // Random event banner
+    val EVENT_KIND = stringPreferencesKey("event_kind")
+    val EVENT_ACTIVE_UNTIL = longPreferencesKey("event_active_until")
+    val EVENT_PAYLOAD = stringPreferencesKey("event_payload")
+
+    // Per-action cooldowns (epoch ms; 0 = ready)
+    val COOLDOWN_UNTIL_FEED = longPreferencesKey("cooldown_until_feed")
+    val COOLDOWN_UNTIL_PET = longPreferencesKey("cooldown_until_pet")
+    val COOLDOWN_UNTIL_TRICK = longPreferencesKey("cooldown_until_trick")
+    val COOLDOWN_UNTIL_CLEAN = longPreferencesKey("cooldown_until_clean")
+
+    // Triple-tap detector on the whole widget
+    val CLICK_COUNT = intPreferencesKey("click_count")
+    val LAST_CLICK_AT = longPreferencesKey("last_click_at")
+
+    // Frame tick key (forces recomposition of the animator)
+    val ANIM_FRAME_INDEX = intPreferencesKey("anim_frame_index")
 }

@@ -1,5 +1,7 @@
 package com.involvex.pet.domain
 
+import com.involvex.widget.engine.PetEvent
+
 object PetStateMachine {
 
     fun isHourInSleepRange(hour: Int, startHour: Int, endHour: Int): Boolean {
@@ -36,5 +38,18 @@ object PetStateMachine {
             hoursIdle >= 2 -> PetState.HUNGRY
             else -> current // Return to IDLE via trigger or UI timeout later, but for now steady state
         }
+    }
+
+    /**
+     * Apply a random event to the current state.
+     * Returns the new state, applying the event's `stateOverride` when present,
+     * while respecting the SLEEPING lock.
+     */
+    fun applyRandomEvent(current: PetState, event: PetEvent): PetState {
+        val override = event.stateOverride ?: return current
+        if (current == PetState.SLEEPING && event.kind.name != "SLEEP_TICKLE") {
+            return current
+        }
+        return override
     }
 }

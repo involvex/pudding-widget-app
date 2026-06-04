@@ -95,7 +95,11 @@ fun updateAllActiveWidgetsState(
     level: Int,
     xp: Int,
     hunger: Int,
-    accessory: String
+    accessory: String,
+    petState: String? = null,
+    eventKind: String? = null,
+    eventActiveUntil: Long? = null,
+    eventPayload: String? = null,
 ) {
     CoroutineScope(Dispatchers.IO).launch {
         try {
@@ -112,6 +116,10 @@ fun updateAllActiveWidgetsState(
                     prefs[WidgetStateKeys.PET_XP] = xp
                     prefs[WidgetStateKeys.PET_HUNGER] = hunger
                     prefs[WidgetStateKeys.PET_ACCESSORY] = accessory
+                    petState?.let { prefs[WidgetStateKeys.PET_STATE] = it }
+                    eventKind?.let { prefs[WidgetStateKeys.EVENT_KIND] = it }
+                    eventActiveUntil?.let { prefs[WidgetStateKeys.EVENT_ACTIVE_UNTIL] = it }
+                    eventPayload?.let { prefs[WidgetStateKeys.EVENT_PAYLOAD] = it }
                 }
             }
             PetCompanionWidget().updateAll(context)
@@ -138,6 +146,12 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
     var petXP by remember { mutableStateOf(210) }
     var petHunger by remember { mutableStateOf(32) }
     var activePetAccessory by remember { mutableStateOf("None") }
+    var petState by remember { mutableStateOf(com.involvex.pet.domain.PetState.IDLE) }
+
+    // Event banner state
+    var eventKind by remember { mutableStateOf<String?>(null) }
+    var eventPayload by remember { mutableStateOf<String?>(null) }
+    var eventActiveUntil by remember { mutableStateOf(0L) }
 
     // Sync helper
     val syncState = {
@@ -163,8 +177,8 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
             val firstId = glanceIds.firstOrNull()
             if (firstId != null) {
                 val prefs = androidx.glance.appwidget.state.getAppWidgetState(
-                    context, 
-                    androidx.glance.state.PreferencesGlanceStateDefinition, 
+                    context,
+                    androidx.glance.state.PreferencesGlanceStateDefinition,
                     firstId
                 )
                 prefs[WidgetStateKeys.PET_TYPE]?.let { petType = it }
@@ -176,6 +190,16 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
                 prefs[WidgetStateKeys.PET_XP]?.let { petXP = it }
                 prefs[WidgetStateKeys.PET_HUNGER]?.let { petHunger = it }
                 prefs[WidgetStateKeys.PET_ACCESSORY]?.let { activePetAccessory = it }
+                prefs[WidgetStateKeys.PET_STATE]?.let {
+                    petState = try {
+                        com.involvex.pet.domain.PetState.valueOf(it)
+                    } catch (e: Exception) {
+                        com.involvex.pet.domain.PetState.IDLE
+                    }
+                }
+                prefs[WidgetStateKeys.EVENT_KIND]?.let { eventKind = it }
+                prefs[WidgetStateKeys.EVENT_PAYLOAD]?.let { eventPayload = it }
+                prefs[WidgetStateKeys.EVENT_ACTIVE_UNTIL]?.let { eventActiveUntil = it }
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -205,13 +229,20 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
                         petXP = petXP,
                         petHunger = petHunger,
                         accessory = activePetAccessory,
-                        onFeed = { 
+                        petState = petState,
+                        eventKind = eventKind,
+                        eventActiveUntil = eventActiveUntil,
+                        eventPayload = eventPayload,
+                        onFeed = {
                             if (petHunger > 5) petHunger -= 8 else petHunger = 0
                             petXP += 10
                             while (petXP >= petLevel * 100) {
                                 petXP -= petLevel * 100
                                 petLevel += 1
                             }
+                            petState = com.involvex.pet.domain.PetStateMachine.nextState(
+                                petState, com.involvex.pet.domain.PetTrigger.FEED, 0
+                            )
                             syncState()
                         },
                         onPlay = {
@@ -219,6 +250,34 @@ fun CompanionStudioScreen(modifier: Modifier = Modifier) {
                             while (petXP >= petLevel * 100) {
                                 petXP -= petLevel * 100
                                 petLevel += 1
+                            }
+                            petState = com.involvex.pet.domain.PetStateMachine.nextState(
+                                petState, com.involvex.pet.domain.PetTrigger.PET, 0
+                            )
+                            syncState()
+                        },
+                        onTrick = {
+                            petXP += 25
+                            while (petXP >= petLevel * 100) {
+                                petXP -= petLevel * 100
+                                petLevel += 1
+                            }
+                            petState = com.involvex.pet.domain.PetStateMachine.nextState(
+                                petState, com.involvex.pet.domain.PetTrigger.PET, 0
+                            )
+                            syncState()
+                        },
+                        onClean = {
+                            petXP += 3
+                            if (petState == com.involvex.pet.domain.PetState.SICK) {
+                                petState = com.involvex.pet.domain.PetState.IDLE
+                            }
+                            syncState()
+                        },
+                        onWake = {
+                            petXP += 1
+                            if (petState == com.involvex.pet.domain.PetState.SLEEPING) {
+                                petState = com.involvex.pet.domain.PetState.IDLE
                             }
                             syncState()
                         },
@@ -327,8 +386,15 @@ fun MainBentoGrid(
     petXP: Int,
     petHunger: Int,
     accessory: String,
+    petState: com.involvex.pet.domain.PetState,
+    eventKind: String?,
+    eventActiveUntil: Long,
+    eventPayload: String?,
     onFeed: () -> Unit,
     onPlay: () -> Unit,
+    onTrick: () -> Unit,
+    onClean: () -> Unit,
+    onWake: () -> Unit,
     onNavigateToStudio: () -> Unit
 ) {
     Column(
@@ -344,11 +410,18 @@ fun MainBentoGrid(
                 petType = petType,
                 petLevel = petLevel,
                 accessory = accessory,
+                petState = petState,
+                eventKind = eventKind,
+                eventActiveUntil = eventActiveUntil,
+                eventPayload = eventPayload,
                 onFeed = onFeed,
                 onPlay = onPlay,
+                onTrick = onTrick,
+                onClean = onClean,
+                onWake = onWake,
                 modifier = Modifier.weight(4f)
             )
-            
+
             // Right side column (Col span 2) Weight 2
             Column(
                 modifier = Modifier.weight(2f),
@@ -360,7 +433,7 @@ fun MainBentoGrid(
                 HungerStatsCard(hunger = petHunger, modifier = Modifier.weight(3f))
             }
         }
-        
+
         Row(
             modifier = Modifier.weight(5f),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -406,8 +479,15 @@ fun PetHeroCard(
     petType: String,
     petLevel: Int,
     accessory: String,
+    petState: com.involvex.pet.domain.PetState,
+    eventKind: String?,
+    eventActiveUntil: Long,
+    eventPayload: String?,
     onFeed: () -> Unit,
     onPlay: () -> Unit,
+    onTrick: () -> Unit,
+    onClean: () -> Unit,
+    onWake: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val petEmoji = when (petType) {
@@ -426,13 +506,30 @@ fun PetHeroCard(
         else -> "Pudding"
     }
 
-    val petStatusText = when (petType) {
-        "PUDDING" -> "DREAMY GHOST-CAT"
-        "COCO" -> "ENERGETIC DOGGO"
-        "MIMI" -> "CALM TABBY"
-        "BYTE" -> "EFFICIENT CYBORG"
-        else -> "DREAMY STATE"
+    val petStatusText = when (petState) {
+        com.involvex.pet.domain.PetState.IDLE -> "DREAMY STATE"
+        com.involvex.pet.domain.PetState.HAPPY -> "FEELING HAPPY"
+        com.involvex.pet.domain.PetState.HUNGRY -> "FEELING PECKISH"
+        com.involvex.pet.domain.PetState.SLEEPING -> "SLEEPING TIGHT"
+        com.involvex.pet.domain.PetState.BORED -> "A LITTLE BORED"
+        com.involvex.pet.domain.PetState.SICK -> "FEELING UNDER THE WEATHER"
+        com.involvex.pet.domain.PetState.WORRIED -> "LOOKING WORRIED"
     }
+
+    // Event banner timing — uses wall clock to keep the in-app view in sync with widget
+    val now = remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(500)
+            now.value = System.currentTimeMillis()
+        }
+    }
+    val showBanner = eventKind != null &&
+        eventKind.isNotEmpty() &&
+        eventKind != "NOTHING" &&
+        eventActiveUntil > 0L &&
+        now.value <= eventActiveUntil + 50L
+    val bannerText = if (showBanner) com.involvex.widget.engine.PetAnimator.bannerMessage(eventKind, eventPayload) else ""
 
     // Reaction Animators
     var reactionCount by remember { mutableStateOf(0) }
@@ -447,10 +544,12 @@ fun PetHeroCard(
 
     LaunchedEffect(reactionCount) {
         if (reactionCount > 0) {
-            val textSymbols = if (reactionType == "feed") {
-                listOf("🍕", "🍩", "✨", "😋", "🧁", "🍪", "🥞")
-            } else {
-                listOf("💖", "❤️", "💘", "🐾", "✨", "🥰", "😸")
+            val textSymbols = when (reactionType) {
+                "feed" -> listOf("🍕", "🍩", "✨", "😋", "🧁", "🍪", "🥞")
+                "trick" -> listOf("🌟", "✨", "💫", "🎉", "🥳", "⭐", "🌠")
+                "clean" -> listOf("🛁", "✨", "🫧", "💧", "🧼", "🪞", "🌸")
+                "wake" -> listOf("☀️", "🌅", "🌞", "🌻", "✨", "🥱", "☕")
+                else -> listOf("💖", "❤️", "💘", "🐾", "✨", "🥰", "😸")
             }
             val newParticles = List(5) { i ->
                 FlyingParticle(
@@ -479,6 +578,18 @@ fun PetHeroCard(
                 rxRotation.animateTo(15f, tween(80, easing = LinearEasing))
                 rxRotation.animateTo(-15f, tween(80, easing = LinearEasing))
                 rxRotation.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+            } else if (reactionType == "trick") {
+                rxRotation.animateTo(360f, tween(600, easing = EaseInOutCubic))
+                rxScale.animateTo(1.3f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                rxScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+            } else if (reactionType == "clean") {
+                rxScale.animateTo(0.9f, tween(80, easing = LinearEasing))
+                rxScale.animateTo(1.05f, tween(120, easing = LinearEasing))
+                rxScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+            } else if (reactionType == "wake") {
+                rxScale.animateTo(0.95f, tween(120, easing = LinearEasing))
+                rxScale.animateTo(1.15f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                rxScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
             }
             
             kotlinx.coroutines.delay(1200)
@@ -544,6 +655,25 @@ fun PetHeroCard(
                 color = PurpleLight,
                 letterSpacing = 2.sp
             )
+        }
+
+        // Event banner (top-start) — replaces the level badge when active
+        if (showBanner) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(AccentPink.copy(alpha = 0.2f))
+                    .border(1.dp, AccentPink.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    bannerText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AccentPink,
+                )
+            }
         }
 
         Column(
@@ -634,7 +764,7 @@ fun PetHeroCard(
                         .clip(RoundedCornerShape(12.dp))
                         .background(PurpleMain.copy(alpha = 0.25f))
                         .border(1.dp, PurpleMain.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        .clickable { 
+                        .clickable {
                             reactionType = "feed"
                             reactionCount++
                             onFeed()
@@ -649,7 +779,7 @@ fun PetHeroCard(
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF00B4D8).copy(alpha = 0.2f))
                         .border(1.dp, Color(0xFF00B4D8).copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        .clickable { 
+                        .clickable {
                             reactionType = "play"
                             reactionCount++
                             onPlay()
@@ -657,6 +787,60 @@ fun PetHeroCard(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text("🎾 PET (+5)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Secondary action row: Trick always; Clean when SICK; Wake when SLEEPING
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFFFD166).copy(alpha = 0.2f))
+                        .border(1.dp, Color(0xFFFFD166).copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                        .clickable {
+                            reactionType = "trick"
+                            reactionCount++
+                            onTrick()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text("🌟 TRICK (+25)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD166))
+                }
+
+                if (petState == com.involvex.pet.domain.PetState.SICK) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF06D6A0).copy(alpha = 0.2f))
+                            .border(1.dp, Color(0xFF06D6A0).copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                            .clickable {
+                                reactionType = "clean"
+                                reactionCount++
+                                onClean()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text("🛁 CLEAN (+3)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF06D6A0))
+                    }
+                }
+
+                if (petState == com.involvex.pet.domain.PetState.SLEEPING) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFFFB4A2).copy(alpha = 0.2f))
+                            .border(1.dp, Color(0xFFFFB4A2).copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                            .clickable {
+                                reactionType = "wake"
+                                reactionCount++
+                                onWake()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text("☀️ WAKE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFB4A2))
+                    }
                 }
             }
         }
