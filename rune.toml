@@ -1,0 +1,15 @@
+[dev]
+patch = [
+    "crates/app/src/view.rs",
+    "crates/app/src/ui/**/*.rs",
+    "crates/desktop/src/view.rs",
+    "crates/companion-view/src/**/*.rs",
+]
+features = []
+bin = "desktop"
+
+[android]
+package = "app"
+manifest = "mobile/android/AndroidManifest.xml"
+res = "mobile/android/res"
+sources = ["mobile/android/src"]
