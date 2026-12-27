@@ -35,7 +35,37 @@ impl Placement {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WidgetBackground {
+    Solid,
+    #[default]
+    Soft,
+    Clear,
+}
+
+impl WidgetBackground {
+    pub const ALL: [Self; 3] = [Self::Solid, Self::Soft, Self::Clear];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Solid => "solid",
+            Self::Soft => "soft",
+            Self::Clear => "clear",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Solid => "Solid",
+            Self::Soft => "Soft",
+            Self::Clear => "Clear",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
     pub companion: CompanionKind,
     pub sleep_enabled: bool,
@@ -49,6 +79,8 @@ pub struct Settings {
     pub free_y: i32,
     pub movement_mode: bool,
     pub click_through: bool,
+    pub widget_background: WidgetBackground,
+    pub widget_clock: bool,
 }
 
 impl Default for Settings {
@@ -66,6 +98,8 @@ impl Default for Settings {
             free_y: 0,
             movement_mode: false,
             click_through: false,
+            widget_background: WidgetBackground::Soft,
+            widget_clock: true,
         }
     }
 }

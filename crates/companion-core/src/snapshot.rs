@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::kind::CompanionKind;
 use crate::mood::Mood;
+use crate::persist::SaveFile;
+use crate::settings::WidgetBackground;
 use crate::state::Companion;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +43,7 @@ impl Pose {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct WidgetSnapshot {
     pub companion: String,
     pub display_name: String,
@@ -50,10 +53,24 @@ pub struct WidgetSnapshot {
     pub sleeping: bool,
     pub level: u32,
     pub hunger: u8,
+    pub widget_background: String,
+    pub widget_clock: bool,
 }
 
 impl WidgetSnapshot {
     pub fn from_companion(companion: &Companion) -> Self {
+        Self::from_parts(companion, WidgetBackground::Soft, true)
+    }
+
+    pub fn from_save(file: &SaveFile) -> Self {
+        Self::from_parts(
+            &file.companion,
+            file.settings.widget_background,
+            file.settings.widget_clock,
+        )
+    }
+
+    fn from_parts(companion: &Companion, background: WidgetBackground, widget_clock: bool) -> Self {
         let kind = companion.kind;
         Self {
             companion: kind.id().to_string(),
@@ -64,7 +81,15 @@ impl WidgetSnapshot {
             sleeping: companion.mood == Mood::Sleeping,
             level: companion.level,
             hunger: companion.hunger,
+            widget_background: background.id().to_string(),
+            widget_clock: widget_clock,
         }
+    }
+}
+
+impl Default for WidgetSnapshot {
+    fn default() -> Self {
+        Self::from_companion(&Companion::default())
     }
 }
 

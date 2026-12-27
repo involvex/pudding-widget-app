@@ -121,6 +121,10 @@ fn on_pet_placement(
     placement: rune::WindowPlacement,
     _tx: &mut rune::Tx,
 ) -> bool {
-    state.remember_free_placement(placement.position.0, placement.position.1);
+    state.remember_placement(
+        placement.position.0,
+        placement.position.1,
+        placement.scale,
+    );
     false
 }

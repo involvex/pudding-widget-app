@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import dev.rune.RuneActivity
 import java.io.File
@@ -19,7 +20,11 @@ class CompanionWidgetProvider : AppWidgetProvider() {
         val pose = json?.optString("pose", "idle") ?: "idle"
         val headline = json?.optString("headline", "Pudding is resting") ?: "Pudding is resting"
         val sleeping = json?.optBoolean("sleeping", false) ?: false
+        val level = json?.optInt("level", 1) ?: 1
+        val background = json?.optString("widget_background", "soft") ?: "soft"
+        val showClock = json?.optBoolean("widget_clock", true) ?: true
         val drawable = drawableId(companion, pose)
+        val bg = backgroundId(background)
 
         val openIntent = Intent(
             Intent.ACTION_VIEW,
@@ -36,11 +41,24 @@ class CompanionWidgetProvider : AppWidgetProvider() {
 
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_companion)
+            views.setInt(R.id.widget_root, "setBackgroundResource", bg)
             views.setImageViewResource(R.id.widget_pet, drawable)
             views.setTextViewText(R.id.widget_headline, headline)
-            views.setInt(R.id.widget_pet, "setAlpha", if (sleeping) 180 else 255)
+            views.setTextViewText(R.id.widget_meta, "Level $level")
+            views.setInt(R.id.widget_pet, "setAlpha", if (sleeping) 190 else 255)
+            val clockVisibility = if (showClock) View.VISIBLE else View.GONE
+            views.setViewVisibility(R.id.widget_time, clockVisibility)
+            views.setViewVisibility(R.id.widget_date, clockVisibility)
             views.setOnClickPendingIntent(R.id.widget_root, pending)
             manager.updateAppWidget(id, views)
+        }
+    }
+
+    private fun backgroundId(background: String): Int {
+        return when (background) {
+            "solid" -> R.drawable.widget_background
+            "clear" -> R.drawable.widget_background_clear
+            else -> R.drawable.widget_background_soft
         }
     }
 

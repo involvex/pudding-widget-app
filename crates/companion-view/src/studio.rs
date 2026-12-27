@@ -1,4 +1,4 @@
-use companion_core::{CareAction, CompanionKind, Mood};
+use companion_core::{CareAction, CompanionKind, Mood, WidgetBackground};
 use rune::{Cx, El, ScrollSpec, TextStyle, col, row, text};
 use rune_kit::{Button, Kit, Slider, Switch};
 
@@ -16,6 +16,8 @@ pub fn studio_view<S: 'static>(
     on_sleep: fn(&mut S, bool),
     on_sleep_start: fn(&mut S, u8),
     on_sleep_end: fn(&mut S, u8),
+    on_widget_bg: fn(&mut S, WidgetBackground),
+    on_widget_clock: fn(&mut S, bool),
 ) -> El {
     let k = rune_theme_opencode::kit(cx.system_dark());
     let [top, right, bottom, left] = cx.safe_area();
@@ -37,6 +39,15 @@ pub fn studio_view<S: 'static>(
     let sleep_enabled = model.settings.sleep_enabled;
     let sleep_start = model.settings.sleep_start;
     let sleep_end = model.settings.sleep_end;
+    let widget_clock = model.settings.widget_clock;
+    let widget_bgs = row().gap(8.0).children(WidgetBackground::ALL.map(|bg| {
+        let selected = bg == model.settings.widget_background;
+        Button::new(bg.label())
+            .on_press(move |s: &mut S| on_widget_bg(s, bg))
+            .build(&k)
+            .opacity(if selected { 1.0 } else { 0.72 })
+            .key(format!("widget-bg-{}", bg.id()))
+    }));
     let care = if sleeping {
         row().gap(8.0).child(
             Button::new(care_label(CareAction::Wake))
@@ -91,6 +102,15 @@ pub fn studio_view<S: 'static>(
                 .child(care)
                 .child(text("Companion").font(FONT_UI).color(k.c.text_muted))
                 .child(kinds)
+                .child(text("Widget").font(FONT_UI).color(k.c.text_muted))
+                .child(widget_bgs)
+                .child(
+                    Switch::new(widget_clock)
+                        .label("Show clock")
+                        .on_toggle(move |s: &mut S| on_widget_clock(s, !widget_clock))
+                        .build(&k)
+                        .key("widget-clock"),
+                )
                 .child(
                     Switch::new(sleep_enabled)
                         .label("Quiet hours")

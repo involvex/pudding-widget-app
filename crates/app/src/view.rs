@@ -1,6 +1,6 @@
 //! Hot-patchable Android/studio view.
 
-use companion_core::{CareAction, CompanionKind};
+use companion_core::{CareAction, CompanionKind, WidgetBackground};
 use companion_view::studio_view;
 use rune::{Cx, El};
 
@@ -15,6 +15,8 @@ pub fn view(state: &StudioState, cx: &mut Cx<StudioState>) -> El {
         on_sleep,
         on_sleep_start,
         on_sleep_end,
+        on_widget_bg,
+        on_widget_clock,
     )
 }
 
@@ -36,4 +38,12 @@ fn on_sleep_start(state: &mut StudioState, hour: u8) {
 
 fn on_sleep_end(state: &mut StudioState, hour: u8) {
     state.set_sleep_end(hour);
+}
+
+fn on_widget_bg(state: &mut StudioState, bg: WidgetBackground) {
+    state.set_widget_background(bg);
+}
+
+fn on_widget_clock(state: &mut StudioState, show: bool) {
+    state.set_widget_clock(show);
 }

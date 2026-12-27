@@ -57,4 +57,6 @@
 
 - Default desktop placement is above the taskbar.
 - Click-through is off by default; movement mode turns it off while dragging.
+- Desktop movement mode drags with `on_drag`; `on_press` would keep the hit and block the move.
 - Companions: Pudding, Biscuit, Momo, Byte.
+- The Android widget can show a `TextClock` and Solid / Soft / Clear backgrounds.

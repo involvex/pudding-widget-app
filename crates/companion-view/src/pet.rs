@@ -13,6 +13,7 @@ pub struct PetLook {
     pub gaze_x: f32,
     pub gaze_y: f32,
     pub bob: f32,
+    pub blink: f32,
     pub sleeping: bool,
     pub size: f32,
 }
@@ -23,7 +24,15 @@ impl PetLook {
         let bob = if sleeping {
             (model.now_secs * 0.7).sin() * 1.2
         } else {
-            (model.now_secs * 1.15).sin() * 3.0
+            (model.now_secs * 1.15).sin() * 3.4
+        };
+        let blink_cycle = (model.now_secs * 0.55).sin();
+        let blink = if sleeping {
+            1.0
+        } else if blink_cycle > 0.92 {
+            ((blink_cycle - 0.92) / 0.08).clamp(0.0, 1.0)
+        } else {
+            0.0
         };
         Self {
             kind: model.companion.kind,
@@ -32,18 +41,21 @@ impl PetLook {
             gaze_x: if sleeping { 0.0 } else { model.companion.gaze_x },
             gaze_y: if sleeping { 0.2 } else { model.companion.gaze_y },
             bob,
+            blink,
             sleeping,
             size: model.settings.size,
         }
     }
 }
 
+#[derive(Clone, Copy)]
 struct Palette {
     body: Color,
     shade: Color,
     blush: Color,
     ink: Color,
     accent: Color,
+    cream: Color,
 }
 
 fn palette(kind: CompanionKind) -> Palette {
@@ -54,6 +66,7 @@ fn palette(kind: CompanionKind) -> Palette {
             blush: hex("#F0B7A4").unwrap_or(Color::WHITE),
             ink: hex("#3A2A24").unwrap_or(Color::BLACK),
             accent: hex("#C9846A").unwrap_or(Color::WHITE),
+            cream: hex("#FFF6E4").unwrap_or(Color::WHITE),
         },
         CompanionKind::Biscuit => Palette {
             body: hex("#D9A066").unwrap_or(Color::WHITE),
@@ -61,6 +74,7 @@ fn palette(kind: CompanionKind) -> Palette {
             blush: hex("#E7B089").unwrap_or(Color::WHITE),
             ink: hex("#3B2416").unwrap_or(Color::BLACK),
             accent: hex("#8C4E2A").unwrap_or(Color::WHITE),
+            cream: hex("#F3D7B0").unwrap_or(Color::WHITE),
         },
         CompanionKind::Momo => Palette {
             body: hex("#E8D5C4").unwrap_or(Color::WHITE),
@@ -68,6 +82,7 @@ fn palette(kind: CompanionKind) -> Palette {
             blush: hex("#E7A8B0").unwrap_or(Color::WHITE),
             ink: hex("#2F2420").unwrap_or(Color::BLACK),
             accent: hex("#7A5A4A").unwrap_or(Color::WHITE),
+            cream: hex("#F7EBE1").unwrap_or(Color::WHITE),
         },
         CompanionKind::Byte => Palette {
             body: hex("#C5D4C0").unwrap_or(Color::WHITE),
@@ -75,6 +90,7 @@ fn palette(kind: CompanionKind) -> Palette {
             blush: hex("#A9C7D6").unwrap_or(Color::WHITE),
             ink: hex("#1E2A24").unwrap_or(Color::BLACK),
             accent: hex("#4F7C72").unwrap_or(Color::WHITE),
+            cream: hex("#E7F0E4").unwrap_or(Color::WHITE),
         },
     }
 }
@@ -82,140 +98,246 @@ fn palette(kind: CompanionKind) -> Palette {
 pub fn pet_stage(look: PetLook) -> El {
     let pal = palette(look.kind);
     let scale = look.size.clamp(0.7, 1.6);
-    let stage = 148.0 * scale;
+    let stage = 156.0 * scale;
     let body_w = match look.kind {
-        CompanionKind::Pudding => 92.0,
-        CompanionKind::Biscuit => 96.0,
-        CompanionKind::Momo => 88.0,
-        CompanionKind::Byte => 84.0,
+        CompanionKind::Pudding => 98.0,
+        CompanionKind::Biscuit => 92.0,
+        CompanionKind::Momo => 86.0,
+        CompanionKind::Byte => 88.0,
     } * scale;
     let body_h = match look.kind {
-        CompanionKind::Pudding => 86.0,
-        CompanionKind::Biscuit => 78.0,
-        CompanionKind::Momo => 80.0,
-        CompanionKind::Byte => 82.0,
+        CompanionKind::Pudding => 78.0,
+        CompanionKind::Biscuit => 80.0,
+        CompanionKind::Momo => 78.0,
+        CompanionKind::Byte => 76.0,
     } * scale;
     let radius = match look.kind {
-        CompanionKind::Byte => 18.0 * scale,
-        CompanionKind::Pudding => 46.0 * scale,
-        _ => 40.0 * scale,
+        CompanionKind::Byte => 16.0 * scale,
+        CompanionKind::Pudding => 42.0 * scale,
+        CompanionKind::Biscuit => 38.0 * scale,
+        CompanionKind::Momo => 36.0 * scale,
     };
     let eye_shift_x = look.gaze_x * 5.0 * scale;
     let eye_shift_y = look.gaze_y * 3.5 * scale;
-    let eye_h = if look.sleeping || look.pose == Pose::Happy {
-        3.0 * scale
-    } else {
-        10.0 * scale
-    };
-    let mouth = if look.pose == Pose::Eat {
-        14.0 * scale
+    let open_eye = 11.0 * scale;
+    let shut = look.sleeping || look.pose == Pose::Happy || look.blink > 0.55;
+    let eye_h = if shut { 3.0 * scale } else { open_eye };
+    let mouth_w = if look.pose == Pose::Eat {
+        16.0 * scale
     } else if look.mood == Mood::Hungry {
         8.0 * scale
+    } else if look.pose == Pose::Happy {
+        14.0 * scale
     } else {
-        10.0 * scale
+        11.0 * scale
     };
-    let eye_top = 24.0 * scale + eye_shift_y;
-    let blush_top = 42.0 * scale;
-    let mouth_top = 54.0 * scale;
-
-    let ears = match look.kind {
-        CompanionKind::Momo => row()
-            .gap(28.0 * scale)
-            .items_center()
-            .child(ear(pal.shade, 16.0 * scale, 22.0 * scale))
-            .child(ear(pal.shade, 16.0 * scale, 22.0 * scale)),
-        CompanionKind::Biscuit => row()
-            .gap(36.0 * scale)
-            .items_center()
-            .child(ear(pal.accent, 18.0 * scale, 16.0 * scale))
-            .child(ear(pal.accent, 18.0 * scale, 16.0 * scale)),
-        CompanionKind::Byte => row()
-            .gap(40.0 * scale)
-            .items_center()
-            .child(
-                el()
-                    .size(8.0 * scale, 8.0 * scale)
-                    .radius(4.0 * scale)
-                    .fill(pal.accent),
-            )
-            .child(
-                el()
-                    .size(8.0 * scale, 8.0 * scale)
-                    .radius(4.0 * scale)
-                    .fill(pal.accent),
-            ),
-        CompanionKind::Pudding => row()
-            .gap(22.0 * scale)
-            .items_center()
-            .child(
-                el()
-                    .size(10.0 * scale, 8.0 * scale)
-                    .radius(5.0 * scale)
-                    .fill(pal.shade),
-            )
-            .child(
-                el()
-                    .size(10.0 * scale, 8.0 * scale)
-                    .radius(5.0 * scale)
-                    .fill(pal.shade),
-            ),
+    let mouth_h = if look.pose == Pose::Eat {
+        8.0 * scale
+    } else if look.pose == Pose::Happy {
+        6.0 * scale
+    } else {
+        4.0 * scale
     };
+    let eye_top = 26.0 * scale + eye_shift_y;
+    let blush_top = 44.0 * scale;
+    let mouth_top = 56.0 * scale;
 
-    let body = el()
-        .size(body_w, body_h)
-        .radius(radius)
-        .fill(pal.body)
+    let mut body = el().size(body_w, body_h).radius(radius).fill(pal.body);
+    if look.kind == CompanionKind::Byte {
+        body = body.child(
+            el()
+                .size(body_w * 0.62, 18.0 * scale)
+                .radius(8.0 * scale)
+                .fill(pal.cream.alpha(0.9))
+                .absolute(body_w * 0.19, 22.0 * scale + eye_shift_y * 0.3),
+        );
+    }
+    let mut body = body
+        .child(eye(pal.ink, 10.0 * scale, eye_h).absolute(body_w * 0.27 + eye_shift_x, eye_top))
+        .child(eye(pal.ink, 10.0 * scale, eye_h).absolute(body_w * 0.58 + eye_shift_x, eye_top))
         .child(
-            eye(pal.ink, 10.0 * scale, eye_h)
-                .absolute(body_w * 0.28 + eye_shift_x, eye_top),
-        )
-        .child(
-            eye(pal.ink, 10.0 * scale, eye_h)
-                .absolute(body_w * 0.58 + eye_shift_x, eye_top),
+            el()
+                .size(11.0 * scale, 6.0 * scale)
+                .radius(5.0 * scale)
+                .fill(pal.blush.alpha(0.75))
+                .absolute(body_w * 0.16, blush_top),
         )
         .child(
             el()
-                .size(10.0 * scale, 6.0 * scale)
+                .size(11.0 * scale, 6.0 * scale)
                 .radius(5.0 * scale)
-                .fill(pal.blush.alpha(0.7))
-                .absolute(body_w * 0.18, blush_top),
-        )
-        .child(
-            el()
-                .size(10.0 * scale, 6.0 * scale)
-                .radius(5.0 * scale)
-                .fill(pal.blush.alpha(0.7))
+                .fill(pal.blush.alpha(0.75))
                 .absolute(body_w * 0.68, blush_top),
         )
         .child(
             el()
-                .size(mouth, 4.0 * scale)
-                .radius(3.0 * scale)
-                .fill(pal.ink.alpha(0.75))
-                .absolute((body_w - mouth) * 0.5, mouth_top),
+                .size(mouth_w, mouth_h)
+                .radius(mouth_h * 0.5)
+                .fill(pal.ink.alpha(0.78))
+                .absolute((body_w - mouth_w) * 0.5, mouth_top),
         );
+
+    body = match look.kind {
+        CompanionKind::Pudding => body
+            .child(
+                el()
+                    .size(body_w * 0.72, 16.0 * scale)
+                    .radius(10.0 * scale)
+                    .fill(pal.accent.alpha(0.9))
+                    .absolute(body_w * 0.14, 6.0 * scale),
+            )
+            .child(
+                el()
+                    .size(10.0 * scale, 14.0 * scale)
+                    .radius(5.0 * scale)
+                    .fill(pal.accent)
+                    .absolute(body_w * 0.62, 14.0 * scale),
+            ),
+        CompanionKind::Biscuit => body.child(
+            el()
+                .size(28.0 * scale, 18.0 * scale)
+                .radius(10.0 * scale)
+                .fill(pal.cream)
+                .absolute((body_w - 28.0 * scale) * 0.5, 48.0 * scale),
+        ),
+        CompanionKind::Momo => body
+            .child(
+                el()
+                    .size(16.0 * scale, 2.0 * scale)
+                    .radius(1.0 * scale)
+                    .fill(pal.ink.alpha(0.45))
+                    .absolute(4.0 * scale, 46.0 * scale),
+            )
+            .child(
+                el()
+                    .size(16.0 * scale, 2.0 * scale)
+                    .radius(1.0 * scale)
+                    .fill(pal.ink.alpha(0.45))
+                    .absolute(body_w - 20.0 * scale, 46.0 * scale),
+            ),
+        CompanionKind::Byte => body,
+    };
 
     let face = col()
         .items_center()
-        .gap(4.0 * scale)
-        .child(ears)
-        .child(body);
+        .gap(2.0 * scale)
+        .child(topper(look.kind, pal, scale))
+        .child(body)
+        .child(footer(look.kind, pal, scale, look.nowish()));
 
     col()
         .key("pet-stage")
         .size(stage, stage)
         .items_center()
         .justify_center()
-        .opacity(if look.sleeping { 0.72 } else { 1.0 })
+        .opacity(if look.sleeping { 0.74 } else { 1.0 })
         .offset(0.0, look.bob)
         .offset_motion(BOB)
         .child(face)
+}
+
+impl PetLook {
+    fn nowish(self) -> f32 {
+        self.bob
+    }
+}
+
+fn topper(kind: CompanionKind, pal: Palette, scale: f32) -> El {
+    match kind {
+        CompanionKind::Pudding => row()
+            .gap(28.0 * scale)
+            .items_center()
+            .child(
+                el()
+                    .size(12.0 * scale, 8.0 * scale)
+                    .radius(6.0 * scale)
+                    .fill(pal.shade),
+            )
+            .child(
+                el()
+                    .size(12.0 * scale, 8.0 * scale)
+                    .radius(6.0 * scale)
+                    .fill(pal.shade),
+            ),
+        CompanionKind::Biscuit => row()
+            .gap(42.0 * scale)
+            .items_end()
+            .child(floppy_ear(pal.accent, scale, false))
+            .child(floppy_ear(pal.accent, scale, true)),
+        CompanionKind::Momo => row()
+            .gap(30.0 * scale)
+            .items_end()
+            .child(cat_ear(pal.shade, pal.blush, scale))
+            .child(cat_ear(pal.shade, pal.blush, scale)),
+        CompanionKind::Byte => col()
+            .items_center()
+            .gap(2.0 * scale)
+            .child(
+                el()
+                    .size(8.0 * scale, 8.0 * scale)
+                    .radius(4.0 * scale)
+                    .fill(pal.accent),
+            )
+            .child(
+                el()
+                    .size(3.0 * scale, 10.0 * scale)
+                    .radius(1.5 * scale)
+                    .fill(pal.shade),
+            ),
+    }
+}
+
+fn footer(kind: CompanionKind, pal: Palette, scale: f32, sway: f32) -> El {
+    match kind {
+        CompanionKind::Biscuit => el()
+            .size(18.0 * scale, 10.0 * scale)
+            .radius(6.0 * scale)
+            .fill(pal.shade)
+            .offset(10.0 * scale + sway, 0.0),
+        CompanionKind::Momo => el()
+            .size(22.0 * scale, 8.0 * scale)
+            .radius(5.0 * scale)
+            .fill(pal.accent)
+            .offset(14.0 * scale + sway * 1.2, 0.0),
+        CompanionKind::Byte => row().gap(18.0 * scale).children([
+            el()
+                .size(16.0 * scale, 6.0 * scale)
+                .radius(3.0 * scale)
+                .fill(pal.shade),
+            el()
+                .size(16.0 * scale, 6.0 * scale)
+                .radius(3.0 * scale)
+                .fill(pal.shade),
+        ]),
+        CompanionKind::Pudding => el()
+            .size(54.0 * scale, 8.0 * scale)
+            .radius(4.0 * scale)
+            .fill(pal.shade.alpha(0.85)),
+    }
 }
 
 fn eye(ink: Color, w: f32, h: f32) -> El {
     el().size(w, h).radius(h * 0.5).fill(ink)
 }
 
-fn ear(color: Color, w: f32, h: f32) -> El {
-    el().size(w, h).radius(w * 0.45).fill(color)
+fn floppy_ear(color: Color, scale: f32, flip: bool) -> El {
+    el()
+        .size(16.0 * scale, 28.0 * scale)
+        .radius(10.0 * scale)
+        .fill(color)
+        .offset(if flip { 2.0 * scale } else { -2.0 * scale }, 6.0 * scale)
+}
+
+fn cat_ear(outer: Color, inner: Color, scale: f32) -> El {
+    el()
+        .size(18.0 * scale, 22.0 * scale)
+        .radius(4.0 * scale)
+        .fill(outer)
+        .child(
+            el()
+                .size(8.0 * scale, 10.0 * scale)
+                .radius(3.0 * scale)
+                .fill(inner.alpha(0.85))
+                .absolute(5.0 * scale, 8.0 * scale),
+        )
 }

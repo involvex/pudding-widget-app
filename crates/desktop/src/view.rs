@@ -2,7 +2,7 @@
 
 use companion_core::{CareAction, Mood};
 use companion_view::{ViewModel, pet_stage};
-use rune::{Cx, El, PointerEvent, col, el};
+use rune::{Cx, Cursor, Drag, El, Phase, PointerEvent, Tx, col, el};
 
 use crate::shared::{self, PetWindowState};
 
@@ -15,6 +15,7 @@ pub fn view(state: &PetWindowState, _cx: &mut Cx<PetWindowState>) -> El {
         show_care: false,
     };
     let sleeping = file.companion.mood == Mood::Sleeping;
+    let movement = file.settings.movement_mode;
     let mut stage = el()
         .key("pet-hit")
         .w_full()
@@ -23,11 +24,14 @@ pub fn view(state: &PetWindowState, _cx: &mut Cx<PetWindowState>) -> El {
         .justify_center()
         .on_pointer_move_local(on_move)
         .on_hover_change(on_hover)
-        .on_press(on_press)
         .opacity(file.settings.opacity)
         .child(pet_stage(model.look()));
-    if file.settings.movement_mode {
-        stage = stage.window_drag();
+    if movement {
+        // `on_press` keeps the hit target and blocks window dragging, so movement
+        // mode uses an explicit drag instead of petting.
+        stage = stage.cursor(Cursor::Grab).on_drag(on_drag_move);
+    } else {
+        stage = stage.on_press(on_press);
     }
     col()
         .key("desktop-pet")
@@ -43,7 +47,7 @@ pub fn view(state: &PetWindowState, _cx: &mut Cx<PetWindowState>) -> El {
         })
 }
 
-fn on_move(state: &mut PetWindowState, event: PointerEvent, _tx: &mut rune::Tx) {
+fn on_move(state: &mut PetWindowState, event: PointerEvent, _tx: &mut Tx) {
     let cx = event.w.max(1.0) * 0.5;
     let cy = event.h.max(1.0) * 0.5;
     let gx = ((event.x - cx) / cx).clamp(-1.0, 1.0);
@@ -53,7 +57,7 @@ fn on_move(state: &mut PetWindowState, event: PointerEvent, _tx: &mut rune::Tx) 
     });
 }
 
-fn on_hover(state: &mut PetWindowState, hovered: bool, _tx: &mut rune::Tx) {
+fn on_hover(state: &mut PetWindowState, hovered: bool, _tx: &mut Tx) {
     if !hovered {
         state.shared.mutate(|file| {
             file.companion.set_gaze(0.0, 0.0, false);
@@ -70,6 +74,30 @@ fn on_press(state: &mut PetWindowState) {
         shared::care(state, CareAction::Wake);
     } else {
         shared::care(state, CareAction::Pet);
+    }
+}
+
+fn on_drag_move(state: &mut PetWindowState, drag: &mut Drag, _tx: &mut Tx) {
+    if !state.shared.settings().movement_mode {
+        return;
+    }
+    match drag.phase {
+        Phase::Down => {
+            state.drag_origin = Some(state.logical_position());
+        }
+        Phase::Move => {
+            if let Some((ox, oy)) = state.drag_origin {
+                state
+                    .shared
+                    .move_pet_logical(ox + f64::from(drag.dx), oy + f64::from(drag.dy));
+            }
+        }
+        Phase::Up => {
+            state.drag_origin = None;
+            if !drag.cancelled {
+                state.persist_free_placement();
+            }
+        }
     }
 }
 

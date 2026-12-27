@@ -88,9 +88,33 @@ fn snapshot_is_glanceable_and_roundtrips() {
     assert_eq!(snap.companion, "pudding");
     assert_eq!(snap.pose, Pose::Idle.id());
     assert!(snap.headline.contains("Pudding"));
+    assert_eq!(snap.widget_background, "soft");
+    assert!(snap.widget_clock);
     let json = serde_json::to_string(&snap).unwrap();
     let back: WidgetSnapshot = serde_json::from_str(&json).unwrap();
     assert_eq!(back, snap);
+}
+
+#[test]
+fn old_settings_json_keeps_widget_defaults() {
+    let json = r#"{
+        "companion":"momo",
+        "sleep_enabled":true,
+        "sleep_start":23,
+        "sleep_end":6,
+        "always_on_top":true,
+        "size":1.0,
+        "opacity":1.0,
+        "placement":"taskbar",
+        "free_x":0,
+        "free_y":0,
+        "movement_mode":false,
+        "click_through":false
+    }"#;
+    let settings: Settings = serde_json::from_str(json).unwrap();
+    assert_eq!(settings.companion, CompanionKind::Momo);
+    assert_eq!(settings.widget_background, companion_core::WidgetBackground::Soft);
+    assert!(settings.widget_clock);
 }
 
 #[test]

@@ -104,6 +104,16 @@ impl Shared {
         self.lock().pet_visible
     }
 
+    pub fn pet_window(&self) -> Option<WindowHandle> {
+        self.lock().pet_window.clone()
+    }
+
+    pub fn move_pet_logical(&self, x: f64, y: f64) {
+        if let Some(window) = self.pet_window() {
+            window.set_logical_position((x, y));
+        }
+    }
+
     pub fn apply_window_flags(&self) {
         let inner = self.lock();
         if let Some(window) = inner.pet_window.clone() {
@@ -152,7 +162,7 @@ fn data_dir() -> PathBuf {
 }
 
 fn publish_snapshot(dir: &std::path::Path, file: &SaveFile) {
-    let snap = WidgetSnapshot::from_companion(&file.companion);
+    let snap = WidgetSnapshot::from_save(file);
     if let Ok(json) = serde_json::to_vec_pretty(&snap) {
         let _ = std::fs::create_dir_all(dir);
         let _ = std::fs::write(dir.join(companion_core::SNAPSHOT_FILE), json);
@@ -163,6 +173,9 @@ fn publish_snapshot(dir: &std::path::Path, file: &SaveFile) {
 pub struct PetWindowState {
     pub shared: Shared,
     pub now_secs: f32,
+    pub last_physical: (i32, i32),
+    pub scale: f64,
+    pub drag_origin: Option<(f64, f64)>,
 }
 
 impl PetWindowState {
@@ -170,6 +183,9 @@ impl PetWindowState {
         Self {
             shared,
             now_secs: 0.0,
+            last_physical: (0, 0),
+            scale: 1.0,
+            drag_origin: None,
         }
     }
 
@@ -177,15 +193,36 @@ impl PetWindowState {
         Self::new(Shared::load())
     }
 
-    pub fn remember_free_placement(&mut self, x: i32, y: i32) {
-        let settings = self.shared.settings();
-        if settings.movement_mode {
-            self.shared.update(|file| {
-                file.settings.placement = companion_core::Placement::Free;
-                file.settings.free_x = x;
-                file.settings.free_y = y;
-            });
+    pub fn remember_placement(&mut self, x: i32, y: i32, scale: f64) {
+        self.last_physical = (x, y);
+        self.scale = scale.max(0.01);
+    }
+
+    pub fn logical_position(&self) -> (f64, f64) {
+        if let Some(window) = self.shared.pet_window()
+            && let Some(placement) = window.placement()
+        {
+            let scale = placement.scale.max(0.01);
+            return (
+                f64::from(placement.position.0) / scale,
+                f64::from(placement.position.1) / scale,
+            );
         }
+        let scale = self.scale.max(0.01);
+        (
+            f64::from(self.last_physical.0) / scale,
+            f64::from(self.last_physical.1) / scale,
+        )
+    }
+
+    pub fn persist_free_placement(&mut self) {
+        let (x, y) = self.logical_position();
+        let scale = self.scale.max(0.01);
+        self.shared.update(|file| {
+            file.settings.placement = companion_core::Placement::Free;
+            file.settings.free_x = (x * scale).round() as i32;
+            file.settings.free_y = (y * scale).round() as i32;
+        });
     }
 }
 
@@ -205,6 +242,7 @@ pub fn poll_pet(state: &mut PetWindowState, now: f64, tx: &mut Tx) -> bool {
         state.shared.persist();
     }
     tx.set_window_opacity(after.settings.opacity);
+    state.shared.apply_window_flags();
     let interval = after.companion.frame_interval_secs();
     tx.wake_after(Duration::from_secs_f32(interval));
     true

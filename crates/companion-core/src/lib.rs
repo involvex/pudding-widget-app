@@ -14,7 +14,7 @@ pub use clock::{Clock, FixedClock, SystemClock};
 pub use kind::CompanionKind;
 pub use mood::Mood;
 pub use persist::{SaveFile, default_data_dir, load, save, save_path};
-pub use settings::{Placement, Settings};
+pub use settings::{Placement, Settings, WidgetBackground};
 pub use snapshot::{Pose, WidgetSnapshot};
 pub use state::Companion;
 

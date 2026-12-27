@@ -3,7 +3,7 @@
 mod store;
 mod view;
 
-use companion_core::{CareAction, CompanionKind, SystemClock};
+use companion_core::{CareAction, CompanionKind, SystemClock, WidgetBackground};
 use companion_view::ViewModel;
 use rune::AppSpec;
 
@@ -69,6 +69,16 @@ impl StudioState {
         self.file
             .companion
             .tick(&self.file.settings, &SystemClock, self.now_secs);
+        self.persist_and_publish();
+    }
+
+    pub fn set_widget_background(&mut self, bg: WidgetBackground) {
+        self.file.settings.widget_background = bg;
+        self.persist_and_publish();
+    }
+
+    pub fn set_widget_clock(&mut self, show: bool) {
+        self.file.settings.widget_clock = show;
         self.persist_and_publish();
     }
 

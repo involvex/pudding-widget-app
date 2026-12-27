@@ -5,13 +5,35 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="12dp"
-    android:background="@drawable/widget_background">
+    android:padding="10dp"
+    android:background="@drawable/widget_background_soft">
+
+    <TextClock
+        android:id="@+id/widget_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:format12Hour="h:mm a"
+        android:format24Hour="HH:mm"
+        android:gravity="center"
+        android:textColor="#3A2A24"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextClock
+        android:id="@+id/widget_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:format12Hour="EEE, MMM d"
+        android:format24Hour="EEE, MMM d"
+        android:gravity="center"
+        android:textColor="#6B5348"
+        android:textSize="11sp" />
 
     <ImageView
         android:id="@+id/widget_pet"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
         android:contentDescription="@string/widget_pet"
         android:src="@drawable/pudding_idle" />
 
@@ -19,9 +41,19 @@
         android:id="@+id/widget_headline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:gravity="center"
         android:textColor="#3A2A24"
         android:textSize="13sp"
         android:text="Pudding is resting" />
+
+    <TextView
+        android:id="@+id/widget_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:textColor="#6B5348"
+        android:textSize="11sp"
+        android:text="Level 1" />
 </LinearLayout>

@@ -72,7 +72,7 @@ pub fn data_dir() -> PathBuf {
 }
 
 pub fn publish_widget(dir: &std::path::Path, file: &SaveFile) {
-    let snap = WidgetSnapshot::from_companion(&file.companion);
+    let snap = WidgetSnapshot::from_save(file);
     let Ok(json) = serde_json::to_vec_pretty(&snap) else {
         return;
     };
