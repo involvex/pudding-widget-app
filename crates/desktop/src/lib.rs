@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod gaze;
 mod place;
 mod settings;
 mod shared;
@@ -59,11 +60,7 @@ pub fn run() {
                         }),
                 )
                 .state(settings_state)
-                .options(
-                    WindowOptions::default()
-                        .visible(false)
-                        .resizable(false),
-                )
+                .options(WindowOptions::default().visible(false).resizable(false))
                 .boxed(),
             ]
         }
@@ -121,10 +118,6 @@ fn on_pet_placement(
     placement: rune::WindowPlacement,
     _tx: &mut rune::Tx,
 ) -> bool {
-    state.remember_placement(
-        placement.position.0,
-        placement.position.1,
-        placement.scale,
-    );
+    state.remember_placement(placement.position.0, placement.position.1, placement.scale);
     false
 }

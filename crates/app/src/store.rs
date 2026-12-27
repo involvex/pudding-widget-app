@@ -17,8 +17,7 @@ impl StudioState {
     pub fn load() -> Self {
         let dir = data_dir();
         let mut file = load(&dir);
-        file.companion
-            .tick(&file.settings, &SystemClock, 0.0);
+        file.companion.tick(&file.settings, &SystemClock, 0.0);
         let state = Self {
             file,
             dir,

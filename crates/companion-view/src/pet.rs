@@ -1,4 +1,4 @@
-use companion_core::{CompanionKind, Mood, Pose};
+use companion_core::{CareAction, CompanionKind, Mood, Pose};
 use rune::{Color, El, Spring, col, el, hex, row};
 
 use crate::ViewModel;
@@ -10,12 +10,16 @@ pub struct PetLook {
     pub kind: CompanionKind,
     pub pose: Pose,
     pub mood: Mood,
+    pub reaction: Option<CareAction>,
+    pub reaction_t: f32,
     pub gaze_x: f32,
     pub gaze_y: f32,
+    pub gaze_active: bool,
     pub bob: f32,
     pub blink: f32,
     pub sleeping: bool,
     pub size: f32,
+    pub now_secs: f32,
 }
 
 impl PetLook {
@@ -34,16 +38,50 @@ impl PetLook {
         } else {
             0.0
         };
+        let mut gaze_x = if sleeping {
+            0.0
+        } else {
+            model.companion.gaze_x
+        };
+        let mut gaze_y = if sleeping {
+            0.2
+        } else {
+            model.companion.gaze_y
+        };
+        if !sleeping && !model.companion.gaze_active {
+            match model.companion.mood {
+                Mood::Bored => {
+                    gaze_x = (model.now_secs * 0.35).sin() * 0.55;
+                    gaze_y = (model.now_secs * 0.22).cos() * 0.18;
+                }
+                Mood::Hungry => {
+                    gaze_y = 0.28;
+                }
+                _ => {}
+            }
+        }
+        let reaction = model.companion.reaction;
+        let reaction_t = reaction
+            .map(|action| {
+                let duration = action.reaction_secs().max(0.01);
+                let left = (model.companion.reaction_until - model.now_secs).max(0.0);
+                (1.0 - left / duration).clamp(0.0, 1.0)
+            })
+            .unwrap_or(0.0);
         Self {
             kind: model.companion.kind,
             pose: Pose::from_companion(&model.companion),
             mood: model.companion.mood,
-            gaze_x: if sleeping { 0.0 } else { model.companion.gaze_x },
-            gaze_y: if sleeping { 0.2 } else { model.companion.gaze_y },
+            reaction,
+            reaction_t,
+            gaze_x,
+            gaze_y,
+            gaze_active: model.companion.gaze_active,
             bob,
             blink,
             sleeping,
             size: model.settings.size,
+            now_secs: model.now_secs,
         }
     }
 }
@@ -119,9 +157,14 @@ pub fn pet_stage(look: PetLook) -> El {
     };
     let eye_shift_x = look.gaze_x * 5.0 * scale;
     let eye_shift_y = look.gaze_y * 3.5 * scale;
-    let open_eye = 11.0 * scale;
+    let open_eye = if look.mood == Mood::Hungry {
+        9.0 * scale
+    } else {
+        11.0 * scale
+    };
     let shut = look.sleeping || look.pose == Pose::Happy || look.blink > 0.55;
     let eye_h = if shut { 3.0 * scale } else { open_eye };
+    let chewing = look.reaction == Some(CareAction::Feed);
     let mouth_w = if look.pose == Pose::Eat {
         16.0 * scale
     } else if look.mood == Mood::Hungry {
@@ -131,7 +174,9 @@ pub fn pet_stage(look: PetLook) -> El {
     } else {
         11.0 * scale
     };
-    let mouth_h = if look.pose == Pose::Eat {
+    let mouth_h = if chewing {
+        (5.0 + (look.now_secs * 10.0).sin().abs() * 4.0) * scale
+    } else if look.pose == Pose::Eat {
         8.0 * scale
     } else if look.pose == Pose::Happy {
         6.0 * scale
@@ -141,37 +186,54 @@ pub fn pet_stage(look: PetLook) -> El {
     let eye_top = 26.0 * scale + eye_shift_y;
     let blush_top = 44.0 * scale;
     let mouth_top = 56.0 * scale;
+    let hop = if look.reaction == Some(CareAction::Trick) {
+        (look.reaction_t * std::f32::consts::PI).sin() * 10.0 * scale
+    } else {
+        0.0
+    };
+    let tilt = if look.reaction == Some(CareAction::Trick) {
+        (look.reaction_t * std::f32::consts::TAU).sin() * 0.12
+    } else {
+        0.0
+    };
+    let squash = if look.reaction == Some(CareAction::Pet) {
+        1.04
+    } else {
+        1.0
+    };
 
     let mut body = el().size(body_w, body_h).radius(radius).fill(pal.body);
     if look.kind == CompanionKind::Byte {
         body = body.child(
-            el()
-                .size(body_w * 0.62, 18.0 * scale)
+            el().size(body_w * 0.62, 18.0 * scale)
                 .radius(8.0 * scale)
                 .fill(pal.cream.alpha(0.9))
                 .absolute(body_w * 0.19, 22.0 * scale + eye_shift_y * 0.3),
         );
     }
     let mut body = body
-        .child(eye(pal.ink, 10.0 * scale, eye_h).absolute(body_w * 0.27 + eye_shift_x, eye_top))
-        .child(eye(pal.ink, 10.0 * scale, eye_h).absolute(body_w * 0.58 + eye_shift_x, eye_top))
         .child(
-            el()
-                .size(11.0 * scale, 6.0 * scale)
+            eye(pal, look, 10.0 * scale, eye_h, shut)
+                .absolute(body_w * 0.27 + eye_shift_x, eye_top),
+        )
+        .child(
+            eye(pal, look, 10.0 * scale, eye_h, shut)
+                .absolute(body_w * 0.58 + eye_shift_x, eye_top),
+        )
+        .child(
+            el().size(11.0 * scale, 6.0 * scale)
                 .radius(5.0 * scale)
                 .fill(pal.blush.alpha(0.75))
                 .absolute(body_w * 0.16, blush_top),
         )
         .child(
-            el()
-                .size(11.0 * scale, 6.0 * scale)
+            el().size(11.0 * scale, 6.0 * scale)
                 .radius(5.0 * scale)
                 .fill(pal.blush.alpha(0.75))
                 .absolute(body_w * 0.68, blush_top),
         )
         .child(
-            el()
-                .size(mouth_w, mouth_h)
+            el().size(mouth_w, mouth_h)
                 .radius(mouth_h * 0.5)
                 .fill(pal.ink.alpha(0.78))
                 .absolute((body_w - mouth_w) * 0.5, mouth_top),
@@ -180,37 +242,32 @@ pub fn pet_stage(look: PetLook) -> El {
     body = match look.kind {
         CompanionKind::Pudding => body
             .child(
-                el()
-                    .size(body_w * 0.72, 16.0 * scale)
+                el().size(body_w * 0.72, 16.0 * scale)
                     .radius(10.0 * scale)
                     .fill(pal.accent.alpha(0.9))
                     .absolute(body_w * 0.14, 6.0 * scale),
             )
             .child(
-                el()
-                    .size(10.0 * scale, 14.0 * scale)
+                el().size(10.0 * scale, 14.0 * scale)
                     .radius(5.0 * scale)
                     .fill(pal.accent)
                     .absolute(body_w * 0.62, 14.0 * scale),
             ),
         CompanionKind::Biscuit => body.child(
-            el()
-                .size(28.0 * scale, 18.0 * scale)
+            el().size(28.0 * scale, 18.0 * scale)
                 .radius(10.0 * scale)
                 .fill(pal.cream)
                 .absolute((body_w - 28.0 * scale) * 0.5, 48.0 * scale),
         ),
         CompanionKind::Momo => body
             .child(
-                el()
-                    .size(16.0 * scale, 2.0 * scale)
+                el().size(16.0 * scale, 2.0 * scale)
                     .radius(1.0 * scale)
                     .fill(pal.ink.alpha(0.45))
                     .absolute(4.0 * scale, 46.0 * scale),
             )
             .child(
-                el()
-                    .size(16.0 * scale, 2.0 * scale)
+                el().size(16.0 * scale, 2.0 * scale)
                     .radius(1.0 * scale)
                     .fill(pal.ink.alpha(0.45))
                     .absolute(body_w - 20.0 * scale, 46.0 * scale),
@@ -221,9 +278,9 @@ pub fn pet_stage(look: PetLook) -> El {
     let face = col()
         .items_center()
         .gap(2.0 * scale)
-        .child(topper(look.kind, pal, scale))
+        .child(topper(look.kind, pal, scale, look.bob))
         .child(body)
-        .child(footer(look.kind, pal, scale, look.nowish()));
+        .child(footer(look.kind, pal, scale, look.bob));
 
     col()
         .key("pet-stage")
@@ -231,56 +288,51 @@ pub fn pet_stage(look: PetLook) -> El {
         .items_center()
         .justify_center()
         .opacity(if look.sleeping { 0.74 } else { 1.0 })
-        .offset(0.0, look.bob)
+        .offset(0.0, look.bob - hop)
         .offset_motion(BOB)
+        .scale(squash)
+        .rotate(tilt)
         .child(face)
 }
 
-impl PetLook {
-    fn nowish(self) -> f32 {
-        self.bob
-    }
-}
-
-fn topper(kind: CompanionKind, pal: Palette, scale: f32) -> El {
+fn topper(kind: CompanionKind, pal: Palette, scale: f32, sway: f32) -> El {
     match kind {
         CompanionKind::Pudding => row()
             .gap(28.0 * scale)
             .items_center()
             .child(
-                el()
-                    .size(12.0 * scale, 8.0 * scale)
+                el().size(12.0 * scale, 8.0 * scale)
                     .radius(6.0 * scale)
-                    .fill(pal.shade),
+                    .fill(pal.shade)
+                    .offset(sway * 0.2, 0.0),
             )
             .child(
-                el()
-                    .size(12.0 * scale, 8.0 * scale)
+                el().size(12.0 * scale, 8.0 * scale)
                     .radius(6.0 * scale)
-                    .fill(pal.shade),
+                    .fill(pal.shade)
+                    .offset(-sway * 0.2, 0.0),
             ),
         CompanionKind::Biscuit => row()
             .gap(42.0 * scale)
             .items_end()
-            .child(floppy_ear(pal.accent, scale, false))
-            .child(floppy_ear(pal.accent, scale, true)),
+            .child(floppy_ear(pal.accent, scale, false, sway))
+            .child(floppy_ear(pal.accent, scale, true, sway)),
         CompanionKind::Momo => row()
             .gap(30.0 * scale)
             .items_end()
-            .child(cat_ear(pal.shade, pal.blush, scale))
-            .child(cat_ear(pal.shade, pal.blush, scale)),
+            .child(cat_ear(pal.shade, pal.blush, scale, sway))
+            .child(cat_ear(pal.shade, pal.blush, scale, -sway)),
         CompanionKind::Byte => col()
             .items_center()
             .gap(2.0 * scale)
             .child(
-                el()
-                    .size(8.0 * scale, 8.0 * scale)
+                el().size(8.0 * scale, 8.0 * scale)
                     .radius(4.0 * scale)
-                    .fill(pal.accent),
+                    .fill(pal.accent)
+                    .offset(sway * 0.35, 0.0),
             )
             .child(
-                el()
-                    .size(3.0 * scale, 10.0 * scale)
+                el().size(3.0 * scale, 10.0 * scale)
                     .radius(1.5 * scale)
                     .fill(pal.shade),
             ),
@@ -300,12 +352,10 @@ fn footer(kind: CompanionKind, pal: Palette, scale: f32, sway: f32) -> El {
             .fill(pal.accent)
             .offset(14.0 * scale + sway * 1.2, 0.0),
         CompanionKind::Byte => row().gap(18.0 * scale).children([
-            el()
-                .size(16.0 * scale, 6.0 * scale)
+            el().size(16.0 * scale, 6.0 * scale)
                 .radius(3.0 * scale)
                 .fill(pal.shade),
-            el()
-                .size(16.0 * scale, 6.0 * scale)
+            el().size(16.0 * scale, 6.0 * scale)
                 .radius(3.0 * scale)
                 .fill(pal.shade),
         ]),
@@ -316,26 +366,37 @@ fn footer(kind: CompanionKind, pal: Palette, scale: f32, sway: f32) -> El {
     }
 }
 
-fn eye(ink: Color, w: f32, h: f32) -> El {
-    el().size(w, h).radius(h * 0.5).fill(ink)
+fn eye(pal: Palette, look: PetLook, w: f32, h: f32, shut: bool) -> El {
+    let mut eye = el().size(w, h).radius(h * 0.5).fill(pal.ink);
+    if !shut {
+        let pupil = (w * 0.28).max(2.0);
+        eye = eye.child(
+            el().size(pupil, pupil)
+                .radius(pupil * 0.5)
+                .fill(pal.cream)
+                .absolute(w * 0.28 + look.gaze_x * 1.6, h * 0.22 + look.gaze_y * 1.2),
+        );
+    }
+    eye
 }
 
-fn floppy_ear(color: Color, scale: f32, flip: bool) -> El {
-    el()
-        .size(16.0 * scale, 28.0 * scale)
+fn floppy_ear(color: Color, scale: f32, flip: bool, sway: f32) -> El {
+    el().size(16.0 * scale, 28.0 * scale)
         .radius(10.0 * scale)
         .fill(color)
-        .offset(if flip { 2.0 * scale } else { -2.0 * scale }, 6.0 * scale)
+        .offset(
+            if flip { 2.0 * scale } else { -2.0 * scale } + sway * 0.25,
+            6.0 * scale,
+        )
 }
 
-fn cat_ear(outer: Color, inner: Color, scale: f32) -> El {
-    el()
-        .size(18.0 * scale, 22.0 * scale)
+fn cat_ear(outer: Color, inner: Color, scale: f32, sway: f32) -> El {
+    el().size(18.0 * scale, 22.0 * scale)
         .radius(4.0 * scale)
         .fill(outer)
+        .offset(sway * 0.2, 0.0)
         .child(
-            el()
-                .size(8.0 * scale, 10.0 * scale)
+            el().size(8.0 * scale, 10.0 * scale)
                 .radius(3.0 * scale)
                 .fill(inner.alpha(0.85))
                 .absolute(5.0 * scale, 8.0 * scale),

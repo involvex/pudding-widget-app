@@ -90,6 +90,7 @@ fn snapshot_is_glanceable_and_roundtrips() {
     assert!(snap.headline.contains("Pudding"));
     assert_eq!(snap.widget_background, "soft");
     assert!(snap.widget_clock);
+    assert_eq!(snap.hunger, pet.hunger);
     let json = serde_json::to_string(&snap).unwrap();
     let back: WidgetSnapshot = serde_json::from_str(&json).unwrap();
     assert_eq!(back, snap);
@@ -113,7 +114,10 @@ fn old_settings_json_keeps_widget_defaults() {
     }"#;
     let settings: Settings = serde_json::from_str(json).unwrap();
     assert_eq!(settings.companion, CompanionKind::Momo);
-    assert_eq!(settings.widget_background, companion_core::WidgetBackground::Soft);
+    assert_eq!(
+        settings.widget_background,
+        companion_core::WidgetBackground::Soft
+    );
     assert!(settings.widget_clock);
 }
 

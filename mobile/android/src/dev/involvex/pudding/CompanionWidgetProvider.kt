@@ -21,6 +21,7 @@ class CompanionWidgetProvider : AppWidgetProvider() {
         val headline = json?.optString("headline", "Pudding is resting") ?: "Pudding is resting"
         val sleeping = json?.optBoolean("sleeping", false) ?: false
         val level = json?.optInt("level", 1) ?: 1
+        val hunger = json?.optInt("hunger", 28) ?: 28
         val background = json?.optString("widget_background", "soft") ?: "soft"
         val showClock = json?.optBoolean("widget_clock", true) ?: true
         val drawable = drawableId(companion, pose)
@@ -44,7 +45,7 @@ class CompanionWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_root, "setBackgroundResource", bg)
             views.setImageViewResource(R.id.widget_pet, drawable)
             views.setTextViewText(R.id.widget_headline, headline)
-            views.setTextViewText(R.id.widget_meta, "Level $level")
+            views.setTextViewText(R.id.widget_meta, "Level $level  ·  hunger $hunger")
             views.setInt(R.id.widget_pet, "setAlpha", if (sleeping) 190 else 255)
             val clockVisibility = if (showClock) View.VISIBLE else View.GONE
             views.setViewVisibility(R.id.widget_time, clockVisibility)

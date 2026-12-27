@@ -145,8 +145,8 @@ impl Companion {
     pub fn frame_interval_secs(&self) -> f32 {
         if self.mood == Mood::Sleeping {
             0.5
-        } else if self.reaction.is_some() {
-            1.0 / 30.0
+        } else if self.reaction.is_some() || self.gaze_active {
+            1.0 / 24.0
         } else {
             1.0 / 12.0
         }

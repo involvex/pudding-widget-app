@@ -82,6 +82,10 @@ impl StudioState {
         self.persist_and_publish();
     }
 
+    pub fn set_gaze(&mut self, x: f32, y: f32, active: bool) {
+        self.file.companion.set_gaze(x, y, active);
+    }
+
     pub fn persist_and_publish(&mut self) {
         let _ = companion_core::save(&self.dir, &self.file);
         store::publish_widget(&self.dir, &self.file);

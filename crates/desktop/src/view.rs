@@ -2,7 +2,7 @@
 
 use companion_core::{CareAction, Mood};
 use companion_view::{ViewModel, pet_stage};
-use rune::{Cx, Cursor, Drag, El, Phase, PointerEvent, Tx, col, el};
+use rune::{Cursor, Cx, Drag, El, Phase, PointerEvent, Tx, col, el};
 
 use crate::shared::{self, PetWindowState};
 
@@ -48,6 +48,9 @@ pub fn view(state: &PetWindowState, _cx: &mut Cx<PetWindowState>) -> El {
 }
 
 fn on_move(state: &mut PetWindowState, event: PointerEvent, _tx: &mut Tx) {
+    if state.shared.has_desktop_pointer() {
+        return;
+    }
     let cx = event.w.max(1.0) * 0.5;
     let cy = event.h.max(1.0) * 0.5;
     let gx = ((event.x - cx) / cx).clamp(-1.0, 1.0);
@@ -58,7 +61,7 @@ fn on_move(state: &mut PetWindowState, event: PointerEvent, _tx: &mut Tx) {
 }
 
 fn on_hover(state: &mut PetWindowState, hovered: bool, _tx: &mut Tx) {
-    if !hovered {
+    if !hovered && !state.shared.has_desktop_pointer() {
         state.shared.mutate(|file| {
             file.companion.set_gaze(0.0, 0.0, false);
         });

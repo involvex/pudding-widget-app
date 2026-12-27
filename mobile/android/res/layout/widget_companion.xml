@@ -55,5 +55,5 @@
         android:gravity="center"
         android:textColor="#6B5348"
         android:textSize="11sp"
-        android:text="Level 1" />
+        android:text="Level 1  ·  hunger 28" />
 </LinearLayout>

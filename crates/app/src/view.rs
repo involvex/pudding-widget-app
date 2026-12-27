@@ -17,6 +17,7 @@ pub fn view(state: &StudioState, cx: &mut Cx<StudioState>) -> El {
         on_sleep_end,
         on_widget_bg,
         on_widget_clock,
+        on_gaze,
     )
 }
 
@@ -46,4 +47,8 @@ fn on_widget_bg(state: &mut StudioState, bg: WidgetBackground) {
 
 fn on_widget_clock(state: &mut StudioState, show: bool) {
     state.set_widget_clock(show);
+}
+
+fn on_gaze(state: &mut StudioState, x: f32, y: f32, active: bool) {
+    state.set_gaze(x, y, active);
 }

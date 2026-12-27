@@ -2,7 +2,7 @@
 
 A calm companion on Rune. One pet, three honest surfaces:
 
-- **Desktop** — a small transparent window you can park above the taskbar, in a corner, or wherever you drag it. It idles softly, looks toward the mouse when the pointer is nearby, and can be tapped to pet.
+- **Desktop** — a small transparent window you can park above the taskbar, in a corner, or wherever you drag it. It idles softly, looks toward the mouse when the pointer is nearby, and can be tapped to pet. Nearby gaze uses pointer position only.
 - **Android studio** — the living phone surface: feed, pet, trick, companion picker, and quiet hours.
 - **Android widget** — a glanceable snapshot of the same pet, with the time, a Soft / Clear background, and a tap that opens the studio.
 

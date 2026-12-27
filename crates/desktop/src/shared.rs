@@ -5,11 +5,12 @@ use std::time::Duration;
 use companion_core::{
     CareAction, SaveFile, Settings, SystemClock, WidgetSnapshot, default_data_dir, load, save,
 };
-use rune::{Tx, WindowHandle};
+use rune::{DesktopPointerSubscription, Tx, WindowHandle};
 
 #[derive(Clone)]
 pub struct Shared {
     inner: Arc<Mutex<Inner>>,
+    pointer: Arc<Mutex<Option<(f32, f32)>>>,
 }
 
 struct Inner {
@@ -19,6 +20,7 @@ struct Inner {
     settings_window: Option<WindowHandle>,
     pet_visible: bool,
     display: Option<PlaceDisplay>,
+    pointer_sub: Option<DesktopPointerSubscription>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -40,7 +42,9 @@ impl Shared {
                 settings_window: None,
                 pet_visible: true,
                 display: None,
+                pointer_sub: None,
             })),
+            pointer: Arc::new(Mutex::new(None)),
         };
         shared.persist();
         shared
@@ -98,6 +102,71 @@ impl Shared {
         if let Some(window) = inner.pet_window.clone() {
             window.set_visible(inner.pet_visible);
         }
+        if !inner.pet_visible {
+            inner.pointer_sub = None;
+            drop(inner);
+            self.clear_pointer();
+            self.mutate(|file| file.companion.set_gaze(0.0, 0.0, false));
+        }
+    }
+
+    pub fn ensure_pointer_watch(&self) {
+        if rune::is_headless() || !self.pet_visible() {
+            return;
+        }
+        if self.lock().pointer_sub.is_some() {
+            return;
+        }
+        let pointer = self.pointer.clone();
+        match rune::observe_desktop_pointer(move |event| {
+            if let Ok(mut slot) = pointer.lock() {
+                *slot = Some((event.x, event.y));
+            }
+        }) {
+            Ok(subscription) => self.lock().pointer_sub = Some(subscription),
+            Err(_) => {}
+        }
+    }
+
+    pub fn desktop_pointer(&self) -> Option<(f32, f32)> {
+        self.pointer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_owned()
+    }
+
+    pub fn has_desktop_pointer(&self) -> bool {
+        self.lock().pointer_sub.is_some()
+    }
+
+    fn clear_pointer(&self) {
+        *self
+            .pointer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+
+    pub fn follow_nearby_pointer(&self) {
+        let snapshot = self.snapshot();
+        if snapshot.companion.mood == companion_core::Mood::Sleeping {
+            self.mutate(|file| file.companion.set_gaze(0.0, 0.0, false));
+            return;
+        }
+        let Some(pointer) = self.desktop_pointer() else {
+            return;
+        };
+        let Some(window) = self.pet_window() else {
+            return;
+        };
+        let Some(placement) = window.placement() else {
+            return;
+        };
+        let (gx, gy, active) = crate::gaze::from_pointer(
+            pointer,
+            crate::gaze::window_center_logical(&placement),
+            crate::gaze::NEARBY,
+        );
+        self.mutate(|file| file.companion.set_gaze(gx, gy, active));
     }
 
     pub fn pet_visible(&self) -> bool {
@@ -228,11 +297,12 @@ impl PetWindowState {
 
 pub fn poll_pet(state: &mut PetWindowState, now: f64, tx: &mut Tx) -> bool {
     state.now_secs = now as f32;
+    state.shared.ensure_pointer_watch();
+    state.shared.follow_nearby_pointer();
     let before = state.shared.snapshot();
     let settings = before.settings.clone();
     state.shared.mutate(|file| {
-        file.companion
-            .tick(&settings, &SystemClock, state.now_secs);
+        file.companion.tick(&settings, &SystemClock, state.now_secs);
     });
     let after = state.shared.snapshot();
     if after.companion.mood != before.companion.mood

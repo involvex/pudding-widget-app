@@ -1,5 +1,5 @@
 use companion_core::{CareAction, CompanionKind, Mood, WidgetBackground};
-use rune::{Cx, El, ScrollSpec, TextStyle, col, row, text};
+use rune::{Cx, El, PointerEvent, ScrollSpec, TextStyle, Tx, col, row, text};
 use rune_kit::{Button, Kit, Slider, Switch};
 
 use crate::{ViewModel, care_label, pet_stage};
@@ -18,6 +18,7 @@ pub fn studio_view<S: 'static>(
     on_sleep_end: fn(&mut S, u8),
     on_widget_bg: fn(&mut S, WidgetBackground),
     on_widget_clock: fn(&mut S, bool),
+    on_gaze: fn(&mut S, f32, f32, bool),
 ) -> El {
     let k = rune_theme_opencode::kit(cx.system_dark());
     let [top, right, bottom, left] = cx.safe_area();
@@ -87,12 +88,31 @@ pub fn studio_view<S: 'static>(
                         .w_full()
                         .items_center()
                         .gap(8.0)
-                        .child(pet_stage(look))
+                        .child(
+                            col()
+                                .key("studio-pet")
+                                .items_center()
+                                .on_pointer_move_local(
+                                    move |s: &mut S, event: PointerEvent, _: &mut Tx| {
+                                        let cx = event.w.max(1.0) * 0.5;
+                                        let cy = event.h.max(1.0) * 0.5;
+                                        let gx = ((event.x - cx) / cx).clamp(-1.0, 1.0);
+                                        let gy = ((event.y - cy) / cy).clamp(-1.0, 1.0);
+                                        on_gaze(s, gx, gy, true);
+                                    },
+                                )
+                                .on_hover_change(move |s: &mut S, hovered, _: &mut Tx| {
+                                    if !hovered {
+                                        on_gaze(s, 0.0, 0.0, false);
+                                    }
+                                })
+                                .child(pet_stage(look)),
+                        )
                         .child(text(name).font(FONT_TITLE).color(k.c.text_base))
                         .child(text(mood).font(FONT_UI).color(k.c.text_muted))
                         .child(
                             text(format!(
-                                "Level {}  ·  snack {}",
+                                "Level {}  ·  hunger {}",
                                 model.companion.level, model.companion.hunger
                             ))
                             .font(FONT_MUTED)
