@@ -2,14 +2,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::care::CareAction;
 use crate::clock::Clock;
+use crate::glance::{BORED_AFTER_HOURS, HAPPY_HOLD_SECS, HUNGER_PER_HOUR, HUNGRY_AT};
 use crate::kind::CompanionKind;
 use crate::mood::Mood;
 use crate::settings::Settings;
-
-const HUNGER_PER_HOUR: f32 = 4.0;
-const HUNGRY_AT: u8 = 70;
-const BORED_AFTER_HOURS: i64 = 8;
-const HAPPY_HOLD_SECS: i64 = 12;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Companion {

@@ -15,6 +15,11 @@ pub use view::view;
 
 pub const PET_W: f32 = 196.0;
 pub const PET_H: f32 = 220.0;
+
+pub fn pet_logical_size(size: f32) -> (f32, f32) {
+    let size = size.clamp(0.7, 1.6);
+    (PET_W * size, PET_H * size)
+}
 pub const SETTINGS_W: f32 = 420.0;
 pub const SETTINGS_H: f32 = 680.0;
 
@@ -106,8 +111,9 @@ fn pet_options(display: Option<&rune::Display>, settings: &Settings) -> WindowOp
                 .undecorated_shadow(false)
         });
     if let Some(display) = display {
+        let (width, height) = pet_logical_size(settings.size);
         let ((x, y), (w, h)) =
-            place::physical_placement(place::place_display(display), settings, PET_W, PET_H);
+            place::physical_placement(place::place_display(display), settings, width, height);
         options = options.position((x, y)).physical_size((w, h));
     }
     options

@@ -2,6 +2,7 @@
 
 mod care;
 mod clock;
+mod glance;
 mod kind;
 mod mood;
 mod persist;
@@ -11,6 +12,7 @@ mod state;
 
 pub use care::CareAction;
 pub use clock::{Clock, FixedClock, SystemClock};
+pub use glance::{BORED_AFTER_HOURS, HAPPY_HOLD_SECS, HUNGER_PER_HOUR, HUNGRY_AT, glance_save};
 pub use kind::CompanionKind;
 pub use mood::Mood;
 pub use persist::{SaveFile, default_data_dir, load, save, save_path};

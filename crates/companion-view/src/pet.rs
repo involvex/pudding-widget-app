@@ -167,7 +167,7 @@ pub fn pet_stage(look: PetLook) -> El {
     let chewing = look.reaction == Some(CareAction::Feed);
     let mouth_w = if look.pose == Pose::Eat {
         16.0 * scale
-    } else if look.mood == Mood::Hungry {
+    } else if look.mood == Mood::Hungry || look.pose == Pose::Hungry {
         8.0 * scale
     } else if look.pose == Pose::Happy {
         14.0 * scale

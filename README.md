@@ -2,9 +2,9 @@
 
 A calm companion on Rune. One pet, three honest surfaces:
 
-- **Desktop** — a small transparent window you can park above the taskbar, in a corner, or wherever you drag it. It idles softly, looks toward the mouse when the pointer is nearby, and can be tapped to pet. Nearby gaze uses pointer position only.
+- **Desktop** — a small transparent window you can park above the taskbar, in a corner, or wherever you drag it. It idles softly, looks toward the mouse when the pointer is nearby, and can be tapped to pet. Nearby gaze uses pointer position only. Size in settings resizes the overlay.
 - **Android studio** — the living phone surface: feed, pet, trick, companion picker, and quiet hours.
-- **Android widget** — a glanceable snapshot of the same pet, with the time, a Soft / Clear background, and a tap that opens the studio.
+- **Android widget** — a glanceable snapshot of the same pet, with the time, a Soft / Clear background, hunger, and a tap that opens the studio. The widget refreshes hunger and sleep from the saved companion without opening the studio.
 
 Pudding, Biscuit, Momo, and Byte share the same care loop. Sleep hours dim the pet and stop busy motion. There are no default nags, no global keyboard hooks, and no typing stats.
 

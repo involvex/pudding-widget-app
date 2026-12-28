@@ -15,6 +15,7 @@ pub enum Pose {
     Happy,
     Sleep,
     Eat,
+    Hungry,
 }
 
 impl Pose {
@@ -25,6 +26,7 @@ impl Pose {
             Self::Happy => "happy",
             Self::Sleep => "sleep",
             Self::Eat => "eat",
+            Self::Hungry => "hungry",
         }
     }
 
@@ -36,6 +38,7 @@ impl Pose {
             Some(crate::care::CareAction::Feed) => Self::Eat,
             Some(_) => Self::Happy,
             None if companion.mood == Mood::Happy => Self::Happy,
+            None if companion.mood == Mood::Hungry => Self::Hungry,
             None if companion.gaze_active => Self::Look,
             None => Self::Idle,
         }

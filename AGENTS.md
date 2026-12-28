@@ -30,7 +30,7 @@
 
 ## Gotchas
 
-- Home-screen widgets cannot host Rune's GPU surface. The widget reads `widget_snapshot.json` in Kotlin.
+- Home-screen widgets cannot host Rune's GPU surface. The widget reads `companion.json` (then `widget_snapshot.json`) in Kotlin.
 - Widget updates must not load the Rust `.so` on a cold broadcast.
 - `AppSpec.min_size` defaults to 420×400; the pet overlay overrides it to `(0.0, 0.0)`.
 - Placement uses `Display::work_area()` so the pet sits above the taskbar.
@@ -61,3 +61,5 @@
 - Companions: Pudding, Biscuit, Momo, Byte.
 - The Android widget can show a `TextClock` and Solid / Soft / Clear backgrounds.
 - Desktop nearby gaze uses Rune `observe_desktop_pointer` for pointer position only, including click-through.
+- Desktop Size resizes the overlay (`resize_instant`) and keeps the taskbar gap.
+- Cold widget updates tick hunger and sleep from `companion.json` in Kotlin.

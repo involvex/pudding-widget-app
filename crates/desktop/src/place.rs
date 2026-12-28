@@ -72,4 +72,14 @@ mod tests {
         assert!((x as f32 - (1920.0 - 196.0) * 0.5).abs() < 1.0);
         assert!((y as f32 - (1080.0 - 220.0 - TASKBAR_GAP)).abs() < 1.0);
     }
+
+    #[test]
+    fn larger_size_keeps_the_taskbar_gap() {
+        let settings = Settings::default();
+        let (width, height) = (196.0 * 1.6, 220.0 * 1.6);
+        let ((x, y), (w, h)) = physical_placement(display(), &settings, width, height);
+        assert_eq!((w, h), (314, 352));
+        assert!((x as f32 - (1920.0 - width) * 0.5).abs() < 1.0);
+        assert!((y as f32 - (1080.0 - height - TASKBAR_GAP)).abs() < 1.0);
+    }
 }

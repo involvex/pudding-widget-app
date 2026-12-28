@@ -1,6 +1,6 @@
 use companion_core::{
     CareAction, Clock, Companion, CompanionKind, FixedClock, Mood, Pose, SaveFile, Settings,
-    WidgetSnapshot, load, save,
+    WidgetSnapshot, glance_save, load, save,
 };
 
 fn clock(hour: u8, unix: i64) -> FixedClock {
@@ -48,6 +48,25 @@ fn wrapping_sleep_window_covers_midnight() {
 }
 
 #[test]
+fn glance_save_advances_hunger_while_the_studio_is_closed() {
+    let start = clock(10, 10_000);
+    let mut file = SaveFile {
+        companion: Companion::new(CompanionKind::Pudding, &start),
+        settings: Settings {
+            sleep_enabled: false,
+            ..Settings::default()
+        },
+    };
+    file.companion.hunger = 20;
+    file.companion.last_tick_unix = 10_000;
+    file.companion.last_care_unix = 10_000;
+    let later = clock(10, 10_000 + 8 * 3600);
+    let snap = glance_save(&file, &later);
+    assert!(snap.hunger > 20);
+    assert_eq!(file.companion.hunger, 20);
+}
+
+#[test]
 fn hunger_rises_over_time_and_stays_calm() {
     let settings = Settings {
         sleep_enabled: false,
@@ -91,6 +110,19 @@ fn snapshot_is_glanceable_and_roundtrips() {
     assert_eq!(snap.widget_background, "soft");
     assert!(snap.widget_clock);
     assert_eq!(snap.hunger, pet.hunger);
+    pet.hunger = 80;
+    pet.last_care_unix = 8_000 - 30;
+    pet.tick(
+        &Settings {
+            sleep_enabled: false,
+            ..Settings::default()
+        },
+        &clock,
+        1.0,
+    );
+    let hungry = WidgetSnapshot::from_companion(&pet);
+    assert_eq!(hungry.pose, Pose::Hungry.id());
+    assert!(hungry.headline.contains("snack"));
     let json = serde_json::to_string(&snap).unwrap();
     let back: WidgetSnapshot = serde_json::from_str(&json).unwrap();
     assert_eq!(back, snap);

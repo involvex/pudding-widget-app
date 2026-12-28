@@ -17,7 +17,11 @@
         android:gravity="center"
         android:textColor="#3A2A24"
         android:textSize="22sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:shadowColor="#66000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2" />
 
     <TextClock
         android:id="@+id/widget_date"
@@ -28,7 +32,11 @@
         android:format24Hour="EEE, MMM d"
         android:gravity="center"
         android:textColor="#6B5348"
-        android:textSize="11sp" />
+        android:textSize="11sp"
+        android:shadowColor="#66000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2" />
 
     <ImageView
         android:id="@+id/widget_pet"
@@ -45,6 +53,10 @@
         android:gravity="center"
         android:textColor="#3A2A24"
         android:textSize="13sp"
+        android:shadowColor="#66000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2"
         android:text="Pudding is resting" />
 
     <TextView
@@ -55,5 +67,9 @@
         android:gravity="center"
         android:textColor="#6B5348"
         android:textSize="11sp"
+        android:shadowColor="#66000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2"
         android:text="Level 1  ·  hunger 28" />
 </LinearLayout>

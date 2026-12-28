@@ -68,6 +68,8 @@ impl Shared {
         self.mutate(f);
         self.persist();
         self.apply_window_flags();
+        self.apply_pet_size();
+        self.apply_placement();
     }
 
     pub fn persist(&self) {
@@ -83,6 +85,7 @@ impl Shared {
     pub fn set_pet_window(&self, handle: WindowHandle) {
         self.lock().pet_window = Some(handle);
         self.apply_window_flags();
+        self.apply_pet_size();
         self.apply_placement();
     }
 
@@ -193,6 +196,17 @@ impl Shared {
         }
     }
 
+    pub fn apply_pet_size(&self) {
+        let inner = self.lock();
+        let Some(window) = inner.pet_window.clone() else {
+            return;
+        };
+        let (width, height) = crate::pet_logical_size(inner.file.settings.size);
+        drop(inner);
+        window.set_resize_anchor(rune::ResizeAnchor::Bottom);
+        window.resize_instant((width, height));
+    }
+
     pub fn apply_placement(&self) {
         let inner = self.lock();
         if inner.file.settings.placement == companion_core::Placement::Free {
@@ -204,12 +218,9 @@ impl Shared {
         let Some(display) = inner.display else {
             return;
         };
-        let ((x, y), _) = crate::place::physical_placement(
-            display,
-            &inner.file.settings,
-            crate::PET_W,
-            crate::PET_H,
-        );
+        let (width, height) = crate::pet_logical_size(inner.file.settings.size);
+        let ((x, y), _) =
+            crate::place::physical_placement(display, &inner.file.settings, width, height);
         window.set_logical_position((
             f64::from(x) / display.scale.max(0.01),
             f64::from(y) / display.scale.max(0.01),
@@ -313,6 +324,10 @@ pub fn poll_pet(state: &mut PetWindowState, now: f64, tx: &mut Tx) -> bool {
     }
     tx.set_window_opacity(after.settings.opacity);
     state.shared.apply_window_flags();
+    if (after.settings.size - before.settings.size).abs() > f32::EPSILON {
+        state.shared.apply_pet_size();
+        state.shared.apply_placement();
+    }
     let interval = after.companion.frame_interval_secs();
     tx.wake_after(Duration::from_secs_f32(interval));
     true
