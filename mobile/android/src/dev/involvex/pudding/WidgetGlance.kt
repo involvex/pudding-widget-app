@@ -82,12 +82,15 @@ object WidgetGlance {
     fun localHour(): Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
 
     fun advanceHunger(hunger: Int, lastTick: Long, now: Long): Int {
-        if (lastTick <= 0L) {
-            return hunger.coerceIn(0, 100)
+        val hunger = hunger.coerceIn(0, 100)
+        if (lastTick <= 0L || now <= lastTick || hunger >= 100) {
+            return hunger
         }
-        val elapsed = (now - lastTick).coerceAtLeast(0L).toFloat()
+        // last_tick_unix is the hunger anchor. Live app ticks leave it in place
+        // until a hunger point is applied, so the glance uses the same window.
+        val elapsed = (now - lastTick).toFloat()
         if (elapsed < 1f) {
-            return hunger.coerceIn(0, 100)
+            return hunger
         }
         val gain = (elapsed / 3600f) * HUNGER_PER_HOUR
         val next = if (gain >= 1f) {

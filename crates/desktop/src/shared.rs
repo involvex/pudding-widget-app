@@ -33,6 +33,7 @@ impl Shared {
     pub fn load() -> Self {
         let dir = data_dir();
         let mut file = load(&dir);
+        file.companion.clear_reaction();
         file.companion.tick(&file.settings, &SystemClock, 0.0);
         let shared = Self {
             inner: Arc::new(Mutex::new(Inner {

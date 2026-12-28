@@ -85,6 +85,39 @@ fn hunger_rises_over_time_and_stays_calm() {
 }
 
 #[test]
+fn hunger_rises_across_one_second_ticks() {
+    let settings = Settings {
+        sleep_enabled: false,
+        ..Settings::default()
+    };
+    let start_unix = 10_000;
+    let mut pet = Companion::new(CompanionKind::Pudding, &clock(10, start_unix));
+    pet.hunger = 20;
+    pet.last_tick_unix = start_unix;
+    pet.last_care_unix = start_unix;
+    for step in 1..=10 * 60 {
+        pet.tick(&settings, &clock(10, start_unix + step), step as f32);
+    }
+    assert_eq!(pet.hunger, 20);
+    assert_eq!(pet.last_tick_unix, start_unix);
+    for step in (10 * 60 + 1)..=16 * 60 {
+        pet.tick(&settings, &clock(10, start_unix + step), step as f32);
+    }
+    assert!(pet.hunger > 20);
+    assert!(pet.last_tick_unix > start_unix);
+}
+
+#[test]
+fn care_resets_the_hunger_clock() {
+    let start = clock(14, 4_000);
+    let mut pet = Companion::new(CompanionKind::Pudding, &start);
+    pet.hunger = 40;
+    pet.last_tick_unix = 3_100;
+    pet.apply_care(CareAction::Pet, &start, 0.0);
+    assert_eq!(pet.last_tick_unix, 4_000);
+}
+
+#[test]
 fn care_is_ignored_while_sleeping_until_wake() {
     let settings = Settings::default();
     let night = clock(1, 5_000);

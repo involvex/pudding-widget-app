@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! Shared Rune pet drawing and care controls.
 
 mod pet;

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use companion_core::{
-    SNAPSHOT_FILE, SaveFile, SystemClock, WidgetSnapshot, default_data_dir, load,
+    SNAPSHOT_FILE, SaveFile, SystemClock, WidgetSnapshot, default_data_dir, load, save,
 };
 use rune::Tx;
 
@@ -17,12 +17,14 @@ impl StudioState {
     pub fn load() -> Self {
         let dir = data_dir();
         let mut file = load(&dir);
+        file.companion.clear_reaction();
         file.companion.tick(&file.settings, &SystemClock, 0.0);
         let state = Self {
             file,
             dir,
             now_secs: 0.0,
         };
+        let _ = save(&state.dir, &state.file);
         publish_widget(&state.dir, &state.file);
         state
     }
@@ -51,7 +53,7 @@ pub fn poll(state: &mut StudioState, now: f64, tx: &mut Tx) -> bool {
         || state.file.companion.reaction != before_reaction;
     if changed {
         publish_widget(&state.dir, &state.file);
-        let _ = companion_core::save(&state.dir, &state.file);
+        let _ = save(&state.dir, &state.file);
     }
     tx.wake_after(Duration::from_secs_f32(
         state.file.companion.frame_interval_secs(),

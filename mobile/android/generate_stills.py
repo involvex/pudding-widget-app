@@ -1,7 +1,7 @@
 from pathlib import Path
 
 root = Path(__file__).resolve().parent / "res" / "drawable"
-poses = ["idle", "look", "happy", "sleep", "eat"]
+poses = ["idle", "look", "happy", "sleep", "eat", "hungry"]
 
 
 def eyes(pose: str, look_dx: int, ink: str) -> str:
@@ -10,6 +10,15 @@ def eyes(pose: str, look_dx: int, ink: str) -> str:
             f'        <path android:fillColor="{ink}" '
             f'android:pathData="M{36 + look_dx},50c2,-3 8,-3 10,0c-2,2 -8,2 -10,0z'
             f'M{54 + look_dx},50c2,-3 8,-3 10,0c-2,2 -8,2 -10,0z" />\n'
+        )
+    if pose == "hungry":
+        return (
+            f'        <path android:fillColor="{ink}" '
+            f'android:pathData="M{40 + look_dx},48a3.2,4 0 1,0 0.1,0z'
+            f'M{58 + look_dx},48a3.2,4 0 1,0 0.1,0z" />\n'
+            f'        <path android:fillColor="#FFFFFF" '
+            f'android:pathData="M{41.6 + look_dx},47a1.2,1.2 0 1,0 0.1,0z'
+            f'M{59.6 + look_dx},47a1.2,1.2 0 1,0 0.1,0z" />\n'
         )
     return (
         f'        <path android:fillColor="{ink}" '
@@ -26,6 +35,8 @@ def mouth(pose: str, ink: str) -> str:
         return f'        <path android:fillColor="{ink}" android:pathData="M42,64c4,8 16,8 20,0 -4,3 -16,3 -20,0z" />\n'
     if pose == "happy":
         return f'        <path android:fillColor="{ink}" android:pathData="M43,63c4,5 14,5 18,0 -3,2 -15,2 -18,0z" />\n'
+    if pose == "hungry":
+        return f'        <path android:fillColor="{ink}" android:pathData="M44,63c2,3 8,3 10,0 -2,1.4 -8,1.4 -10,0z" />\n'
     return f'        <path android:fillColor="{ink}" android:pathData="M46,64h12v3h-12z" />\n'
 
 

@@ -63,3 +63,4 @@
 - Desktop nearby gaze uses Rune `observe_desktop_pointer` for pointer position only, including click-through.
 - Desktop Size resizes the overlay (`resize_instant`) and keeps the taskbar gap.
 - Cold widget updates tick hunger and sleep from `companion.json` in Kotlin.
+- Hunger keeps `last_tick_unix` until a point is applied, so live studio and overlay ticks still raise hunger.

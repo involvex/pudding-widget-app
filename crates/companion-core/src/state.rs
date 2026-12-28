@@ -74,9 +74,15 @@ impl Companion {
             self.level = self.level.saturating_add(1);
         }
         self.last_care_unix = now;
+        self.last_tick_unix = now;
         self.reaction = Some(action);
         self.reaction_until = now_secs + action.reaction_secs();
         self.mood = Mood::Happy;
+    }
+
+    pub fn clear_reaction(&mut self) {
+        self.reaction = None;
+        self.reaction_until = 0.0;
     }
 
     pub fn set_gaze(&mut self, x: f32, y: f32, active: bool) {
@@ -92,7 +98,6 @@ impl Companion {
             self.reaction = None;
         }
         self.refresh_mood(settings, clock, now);
-        self.last_tick_unix = now;
     }
 
     fn advance_hunger(&mut self, now: i64) {
@@ -100,15 +105,26 @@ impl Companion {
             self.last_tick_unix = now;
             return;
         }
-        let elapsed = (now - self.last_tick_unix).max(0) as f32;
+        if now <= self.last_tick_unix {
+            return;
+        }
+        // Keep last_tick_unix as the hunger anchor. Live polls are often
+        // shorter than a second, so advancing the clock here would freeze hunger.
+        if self.hunger >= 100 {
+            self.last_tick_unix = now;
+            return;
+        }
+        let elapsed = (now - self.last_tick_unix) as f32;
         if elapsed < 1.0 {
             return;
         }
         let gain = (elapsed / 3600.0) * HUNGER_PER_HOUR;
         if gain >= 1.0 {
             self.hunger = (f32::from(self.hunger) + gain).clamp(0.0, 100.0) as u8;
+            self.last_tick_unix = now;
         } else if elapsed >= 900.0 {
             self.hunger = self.hunger.saturating_add(1).min(100);
+            self.last_tick_unix = now;
         }
     }
 

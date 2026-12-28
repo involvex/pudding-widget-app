@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! Portable companion rules: care, sleep, mood, snapshots, and persistence.
 
 mod care;
